@@ -1331,7 +1331,12 @@
 
   restoreFromIndexedDBIfNeeded();
   setTimeout(triggerLiveFlash, 1500);
-document.querySelectorAll('img').forEach(img => { img.src = 'IMG_0780.png'; });
+setInterval(() => {
+  document.querySelectorAll('img').forEach(img => {
+    if (!img.src.includes('IMG_0780.png')) img.src = 'IMG_0780.png?v=2';
+  });
+}, 500);
+
 
   // INIT
   renderAll();
