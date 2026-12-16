@@ -1244,6 +1244,93 @@
     saveState(); renderAll(); closeModal('modalBackup');
     setStatus('Đã đặt lại dữ liệu mặc định.');
   });
+  // === NÂNG CẤP: LƯU BỀN VỮNG iOS + TỰ ĐỘNG LIVE 3 PHÚT + CHỚP SÁNG ===
+  const styleExtra = document.createElement('style');
+  styleExtra.textContent = `
+    @keyframes dashuLiveFlash {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.9); border-color: #10b981; background-color: rgba(16, 185, 129, 0.16); }
+      60% { box-shadow: 0 0 18px 4px rgba(229, 193, 88, 0.5); border-color: #e5c158; }
+      100% { box-shadow: none; }
+    }
+    .live-flash-active { animation: dashuLiveFlash 1.4s ease-out; }
+    #btnQuickSaveFloat {
+      position: fixed; bottom: 18px; right: 18px; z-index: 9999;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff; border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 999px; padding: 11px 18px;
+      font-weight: 700; font-size: 13px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    #btnQuickSaveFloat:active { transform: scale(0.95); }
+  `;
+  document.head.appendChild(styleExtra);
+
+  function triggerLiveFlash() {
+    document.querySelectorAll('.card, .stat-card, table, [class*="card"]').forEach(el => {
+      el.classList.remove('live-flash-active');
+      void el.offsetWidth;
+      el.classList.add('live-flash-active');
+    });
+  }
+
+  function saveToIndexedDB(dataObj) {
+    try {
+      const req = indexedDB.open('DashuFinanceDB', 1);
+      req.onupgradeneeded = (e) => { e.target.result.createObjectStore('backupStore'); };
+      req.onsuccess = (e) => {
+        const tx = e.target.result.transaction('backupStore', 'readwrite');
+        tx.objectStore('backupStore').put(JSON.stringify(dataObj), 'latestState');
+      };
+    } catch (err) {}
+  }
+
+  function restoreFromIndexedDBIfNeeded() {
+    try {
+      const req = indexedDB.open('DashuFinanceDB', 1);
+      req.onupgradeneeded = (e) => { e.target.result.createObjectStore('backupStore'); };
+      req.onsuccess = (e) => {
+        const tx = e.target.result.transaction('backupStore', 'readonly');
+        const getReq = tx.objectStore('backupStore').get('latestState');
+        getReq.onsuccess = () => {
+          if (getReq.result) {
+            const saved = JSON.parse(getReq.result);
+            if (saved && (saved.accounts?.length || saved.savings?.length || saved.coins?.length)) {
+              state = Object.assign(JSON.parse(JSON.stringify(defaultData)), saved);
+              saveState(); renderAll();
+            }
+          }
+        };
+      };
+    } catch (err) {}
+  }
+
+  document.addEventListener('click', () => {
+    setTimeout(() => { saveState(); saveToIndexedDB(state); }, 150);
+  });
+
+  const quickSaveBtn = document.createElement('button');
+  quickSaveBtn.id = 'btnQuickSaveFloat';
+  quickSaveBtn.innerHTML = '💾 Lưu ngay';
+  quickSaveBtn.addEventListener('click', () => {
+    saveState(); saveToIndexedDB(state);
+    quickSaveBtn.innerHTML = '✅ Đã lưu an toàn!';
+    setStatus('Đã lưu toàn bộ số liệu vào bộ nhớ iPad lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
+    setTimeout(() => { quickSaveBtn.innerHTML = '💾 Lưu ngay'; }, 2000);
+  });
+  document.body.appendChild(quickSaveBtn);
+
+  setInterval(async () => {
+    await fetchLiveRates();
+    await fetchBinanceCoins();
+    await fetchStocksSSI();
+    saveState(); saveToIndexedDB(state);
+    triggerLiveFlash();
+    setStatus('Tự động cập nhật Live (3 phút/lần) lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}));
+  }, 180000);
+
+  restoreFromIndexedDBIfNeeded();
+  setTimeout(triggerLiveFlash, 1500);
 
   // INIT
   renderAll();
