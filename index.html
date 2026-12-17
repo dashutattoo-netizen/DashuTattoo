@@ -1412,11 +1412,17 @@
   const refreshBtn = document.getElementById('btnRefreshAll');
   if (!refreshBtn) return;
 
-  function flashCardsFallback() {
+    function flashCardsFallback() {
+    const isLight = document.body.classList.contains('theme-light');
+    const glowColor = isLight
+      ? '0 0 20px rgba(29, 78, 216, 0.8)'
+      : '0 0 20px rgba(229, 193, 88, 0.85)';
+    const borderColor = isLight ? '#1d4ed8' : '#e5c158';
+
     document.querySelectorAll('.card, .rate-box, .status-bar').forEach(el => {
       el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
-      el.style.boxShadow = '0 0 20px rgba(229, 193, 88, 0.85)';
-      el.style.borderColor = '#e5c158';
+      el.style.boxShadow = glowColor;
+      el.style.borderColor = borderColor;
       setTimeout(() => {
         el.style.boxShadow = '';
         el.style.borderColor = '';
