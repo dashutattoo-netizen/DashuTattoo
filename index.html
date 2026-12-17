@@ -1407,6 +1407,60 @@
   fetchBinanceCoins(true);
   fetchStocksSSI(true);
 })();
+</script><script>
+(function() {
+  const refreshBtn = document.getElementById('btnRefreshAll');
+  if (!refreshBtn) return;
+
+  function flashCardsFallback() {
+    document.querySelectorAll('.card, .rate-box, .status-bar').forEach(el => {
+      el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
+      el.style.boxShadow = '0 0 18px rgba(16, 185, 129, 0.75)';
+      el.style.borderColor = '#10b981';
+      setTimeout(() => {
+        el.style.boxShadow = '';
+        el.style.borderColor = '';
+      }, 1100);
+    });
+  }
+
+  async function safeSyncNow(sourceLabel) {
+    try {
+      if (typeof runSyncAndFlashCycle === 'function') {
+        await runSyncAndFlashCycle();
+      } else {
+        if (typeof fetchLiveRates === 'function') await fetchLiveRates(false);
+        if (typeof fetchBinanceCoins === 'function') await fetchBinanceCoins(false);
+        if (typeof fetchStocksSSI === 'function') await fetchStocksSSI(false);
+        if (typeof saveState === 'function') saveState();
+        if (typeof renderAll === 'function') renderAll();
+        if (typeof triggerLiveFlash === 'function') triggerLiveFlash();
+        else flashCardsFallback();
+      }
+      flashCardsFallback();
+      const statusEl = document.getElementById('syncStatus');
+      const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      if (statusEl) {
+        statusEl.textContent = `${sourceLabel} lúc ${nowStr}`;
+      }
+    } catch (err) {
+      console.error(err);
+      flashCardsFallback();
+      const statusEl = document.getElementById('syncStatus');
+      if (statusEl) {
+        statusEl.textContent = 'Đã kích hoạt phát sáng (kiểm tra kết nối mạng/API) lúc ' + new Date().toLocaleTimeString('vi-VN');
+      }
+    }
+  }
+
+  refreshBtn.addEventListener('click', () => {
+    safeSyncNow('Đã cập nhật Live thủ công');
+  });
+
+  setInterval(() => {
+    safeSyncNow('Tự động cập nhật Live (1 phút/lần)');
+  }, 60000);
+})();
 </script>
 </body>
 </html>
