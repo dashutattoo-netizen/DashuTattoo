@@ -1356,19 +1356,50 @@
   });
   document.body.appendChild(quickSaveBtn);
 
-  // Tự động cập nhật Live + chớp sáng đồng bộ mỗi 1 phút
+   // Tự động cập nhật Live + chớp sáng đồng bộ mỗi 1 phút
+  const ensureLiveFlashFn = typeof triggerLiveFlash === 'function'
+    ? triggerLiveFlash
+    : function() {
+        document.querySelectorAll('.card, .stat-card, table, [class*="card"]').forEach(el => {
+          el.classList.remove('live-flash-active');
+          void el.offsetWidth;
+          el.classList.add('live-flash-active');
+        });
+      };
+
+  const ensureSyncAndFlashCycle = typeof runSyncAndFlashCycle === 'function'
+    ? runSyncAndFlashCycle
+    : async function() {
+        await Promise.all([
+          typeof fetchLiveRates === 'function' ? fetchLiveRates(false) : Promise.resolve(),
+          typeof fetchBinanceCoins === 'function' ? fetchBinanceCoins(false) : Promise.resolve(),
+          typeof fetchStocksSSI === 'function' ? fetchStocksSSI(false) : Promise.resolve()
+        ]);
+        if (typeof saveState === 'function') saveState();
+        if (typeof saveToIndexedDB === 'function') saveToIndexedDB(state);
+        if (typeof renderAll === 'function') renderAll();
+        ensureLiveFlashFn();
+        if (typeof setStatus === 'function') {
+          setStatus('Tự động cập nhật Live (1 phút/lần) lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        }
+      };
+
   let isUpdatingLive = false;
   setInterval(async () => {
     if (isUpdatingLive) return;
     isUpdatingLive = true;
     try {
-      await runSyncAndFlashCycle();
+      await ensureSyncAndFlashCycle();
+    } catch (err) {
+      console.error(err);
     } finally {
       isUpdatingLive = false;
     }
   }, 60000);
 
-  restoreFromIndexedDBIfNeeded();
+  if (typeof restoreFromIndexedDBIfNeeded === 'function') {
+    restoreFromIndexedDBIfNeeded();
+  }
 
   // INIT
   renderAll();
