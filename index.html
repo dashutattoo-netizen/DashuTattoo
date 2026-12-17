@@ -1295,7 +1295,7 @@
     setStatus('Đã đặt lại dữ liệu mặc định.');
   });
 
-  // === NÂNG CẤP: LƯU BỀN VỮNG iOS + TỰ ĐỘNG LIVE 3 GIÂY + CHỚP SÁNG ĐỒNG BỘ ===
+  // === NÂNG CẤP: LƯU BỀN VỮNG iOS + TỰ ĐỘNG LIVE 1 phút + CHỚP SÁNG ĐỒNG BỘ ===
   const styleExtra = document.createElement('style');
   styleExtra.textContent = `
     @keyframes dashuLiveFlash {
@@ -1371,7 +1371,7 @@
   });
   document.body.appendChild(quickSaveBtn);
 
-  // Tự động cập nhật Live + chớp sáng đồng bộ mỗi 3 giây
+  // Tự động cập nhật Live + chớp sáng đồng bộ mỗi 1 phút
   let isUpdatingLive = false;
   setInterval(async () => {
     if (isUpdatingLive) return;
@@ -1381,11 +1381,11 @@
       saveState();
       saveToIndexedDB(state);
       triggerLiveFlash();
-      setStatus('Tự động cập nhật Live (3 giây/lần) lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
+      setStatus('Tự động cập nhật Live (1phút/lần) lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
     } finally {
       isUpdatingLive = false;
     }
-  }, 3000);
+  }, 60000);
 
   restoreFromIndexedDBIfNeeded();
 
