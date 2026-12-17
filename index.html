@@ -65,7 +65,7 @@
 
   .app {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     max-width: 1120px;
     margin: 0 auto;
     padding: 16px 14px 84px;
@@ -91,6 +91,8 @@
   .brand-logo {
     width: 52px;
     height: 52px;
+    max-width: 52px;
+    max-height: 52px;
     border-radius: 14px;
     object-fit: cover;
     border: 1px solid var(--gold);
@@ -286,13 +288,17 @@
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 10px;
   }
+
+  /* Chặn mọi ảnh nền bung full màn hình */
+  #watermarkLayer,
+  .watermark-layer {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
 </style>
 </head>
 <body>
-
-<div id="watermarkLayer" class="watermark-layer">
-  <img src="IMG_0780.png?v=2" alt="Watermark Logo" />
-</div>
 
 <div class="app">
   <div class="header">
@@ -313,7 +319,6 @@
       </select>
       <button type="button" class="btn-ghost" id="btnToggleTheme">🌙 Tối (Xanh)</button>
       <button type="button" class="btn-gold" id="btnRefreshAll">↻ Cập nhật Live</button>
-      <button type="button" class="btn-ghost" id="btnToggleWm">Logo ẩn: Bật</button>
       <button type="button" class="btn-ghost" id="btnBackupModal">Sao lưu</button>
     </div>
   </div>
@@ -596,7 +601,6 @@
   const defaultData = {
     displayCurrency: 'VND',
     theme: 'dark',
-    showWatermark: true,
     ratesToVnd: {
       VND: 1,
       USD: 25450,
@@ -708,21 +712,24 @@
   // RENDER ALL
   function renderAll() {
     applyTheme();
-    document.getElementById('displayCurrency').value = state.displayCurrency || 'VND';
-    
+    const displayCurEl = document.getElementById('displayCurrency');
+    if (displayCurEl) displayCurEl.value = state.displayCurrency || 'VND';
 
     // Rates
     const rateCards = document.getElementById('rateCards');
     const curs = ['USD', 'MOP', 'HKD', 'RMB'];
-    rateCards.innerHTML = curs.map(c => {
-      const v = Number(state.ratesToVnd[c] || 0);
-      return `<div class="rate-box">
-        <div class="code">1 ${c} → VND</div>
-        <div class="val">${Math.round(v).toLocaleString('vi-VN')} ₫</div>
-        <div class="sub">100 ${c} = ${Math.round(v*100).toLocaleString('vi-VN')} ₫</div>
-      </div>`;
-    }).join('');
-    document.getElementById('rateSourceBadge').textContent = state.rateUpdatedAt;
+    if (rateCards) {
+      rateCards.innerHTML = curs.map(c => {
+        const v = Number(state.ratesToVnd[c] || 0);
+        return `<div class="rate-box">
+          <div class="code">1 ${c} → VND</div>
+          <div class="val">${Math.round(v).toLocaleString('vi-VN')} ₫</div>
+          <div class="sub">100 ${c} = ${Math.round(v*100).toLocaleString('vi-VN')} ₫</div>
+        </div>`;
+      }).join('');
+    }
+    const rateBadge = document.getElementById('rateSourceBadge');
+    if (rateBadge) rateBadge.textContent = state.rateUpdatedAt;
     updateQuickConverter();
 
     // Totals
@@ -861,10 +868,14 @@
   }
 
   function updateQuickConverter() {
-    const amt = Number(document.getElementById('convAmount').value || 0);
-    const cur = document.getElementById('convFrom').value;
+    const amtEl = document.getElementById('convAmount');
+    const curEl = document.getElementById('convFrom');
+    const resEl = document.getElementById('convResult');
+    if (!amtEl || !curEl || !resEl) return;
+    const amt = Number(amtEl.value || 0);
+    const cur = curEl.value;
     const vnd = toVnd(amt, cur);
-    document.getElementById('convResult').textContent =
+    resEl.textContent =
       `${fmtCur(vnd, 'VND')}  (≈ ${fmtCur(fromVnd(vnd,'MOP'),'MOP')} · ${fmtCur(fromVnd(vnd,'HKD'),'HKD')} · ${fmtCur(fromVnd(vnd,'USD'),'USD')})`;
   }
 
@@ -883,14 +894,8 @@
     applyTheme();
   });
 
-  document.getElementById('btnToggleWm').addEventListener('click', () => {
-    state.showWatermark = !state.showWatermark;
-    saveState();
-    renderAll();
-  });
-
   // LIVE FETCH: RATES (Multi-endpoint fallback)
-  async function fetchLiveRates() {
+  async function fetchLiveRates(shouldRender = true) {
     const endpoints = [
       'https://open.er-api.com/v6/latest/USD',
       'https://api.exchangerate-api.com/v4/latest/USD'
@@ -910,7 +915,7 @@
           const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           state.rateUpdatedAt = 'Live lúc ' + now;
           saveState();
-          renderAll();
+          if (shouldRender) renderAll();
           return true;
         }
       } catch (e) {}
@@ -919,7 +924,7 @@
   }
 
   // LIVE FETCH: BINANCE COIN
-  async function fetchBinanceCoins() {
+  async function fetchBinanceCoins(shouldRender = true) {
     let updated = 0;
     for (const coin of state.coins) {
       const sym = (coin.symbol || '').toUpperCase().trim();
@@ -947,12 +952,12 @@
       } catch (e) {}
     }
     saveState();
-    renderAll();
+    if (shouldRender) renderAll();
     return updated;
   }
 
   // LIVE FETCH: STOCK SSI / VNDIRECT PUBLIC BOARD
-  async function fetchStocksSSI() {
+  async function fetchStocksSSI(shouldRender = true) {
     let updated = 0;
     for (const st of state.stocks) {
       const sym = (st.symbol || '').toUpperCase().trim();
@@ -969,19 +974,93 @@
       } catch (e) {}
     }
     saveState();
-    renderAll();
+    if (shouldRender) renderAll();
     return updated;
   }
 
-  document.getElementById('btnFetchRates').addEventListener('click', fetchLiveRates);
-  document.getElementById('btnFetchCoin').addEventListener('click', fetchBinanceCoins);
-  document.getElementById('btnFetchStock').addEventListener('click', fetchStocksSSI);
+  // === NÂNG CẤP: LƯU BỀN VỮNG iOS + CHỚP SÁNG ĐỒNG BỘ MỖI 1 PHÚT ===
+  const styleExtra = document.createElement('style');
+  styleExtra.textContent = `
+    @keyframes dashuLiveFlash {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.9); border-color: #10b981; background-color: rgba(16, 185, 129, 0.16); }
+      60% { box-shadow: 0 0 18px 4px rgba(229, 193, 88, 0.5); border-color: #e5c158; }
+      100% { box-shadow: none; }
+    }
+    .live-flash-active { animation: dashuLiveFlash 1.2s ease-out; }
+    #btnQuickSaveFloat {
+      position: fixed; bottom: 18px; right: 18px; z-index: 9999;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff; border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 999px; padding: 11px 18px;
+      font-weight: 700; font-size: 13px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    #btnQuickSaveFloat:active { transform: scale(0.95); }
+  `;
+  document.head.appendChild(styleExtra);
+
+  function triggerLiveFlash() {
+    document.querySelectorAll('.card, .stat-card, table, [class*="card"]').forEach(el => {
+      el.classList.remove('live-flash-active');
+      void el.offsetWidth;
+      el.classList.add('live-flash-active');
+    });
+  }
+
+  function saveToIndexedDB(dataObj) {
+    try {
+      const req = indexedDB.open('DashuFinanceDB', 1);
+      req.onupgradeneeded = (e) => { e.target.result.createObjectStore('backupStore'); };
+      req.onsuccess = (e) => {
+        const tx = e.target.result.transaction('backupStore', 'readwrite');
+        tx.objectStore('backupStore').put(JSON.stringify(dataObj), 'latestState');
+      };
+    } catch (err) {}
+  }
+
+  function restoreFromIndexedDBIfNeeded() {
+    try {
+      const req = indexedDB.open('DashuFinanceDB', 1);
+      req.onupgradeneeded = (e) => { e.target.result.createObjectStore('backupStore'); };
+      req.onsuccess = (e) => {
+        const tx = e.target.result.transaction('backupStore', 'readonly');
+        const getReq = tx.objectStore('backupStore').get('latestState');
+        getReq.onsuccess = () => {
+          if (getReq.result) {
+            const saved = JSON.parse(getReq.result);
+            if (saved && (saved.accounts?.length || saved.savings?.length || saved.coins?.length)) {
+              state = Object.assign(JSON.parse(JSON.stringify(defaultData)), saved);
+              saveState(); renderAll();
+            }
+          }
+        };
+      };
+    } catch (err) {}
+  }
+
+  async function runSyncAndFlashCycle() {
+    try {
+      await Promise.all([
+        fetchLiveRates(false),
+        fetchBinanceCoins(false),
+        fetchStocksSSI(false)
+      ]);
+      saveState();
+      saveToIndexedDB(state);
+      renderAll();
+      triggerLiveFlash();
+      setStatus('Tự động cập nhật Live (1 phút/lần) lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  document.getElementById('btnFetchRates').addEventListener('click', () => fetchLiveRates(true));
+  document.getElementById('btnFetchCoin').addEventListener('click', () => fetchBinanceCoins(true));
+  document.getElementById('btnFetchStock').addEventListener('click', () => fetchStocksSSI(true));
   document.getElementById('btnRefreshAll').addEventListener('click', async () => {
-    await fetchLiveRates();
-    await fetchBinanceCoins();
-    await fetchStocksSSI();
-    triggerLiveFlash();
-    setStatus('Đã cập nhật Live lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    await runSyncAndFlashCycle();
   });
 
   // EDIT RATES MODAL
@@ -1262,67 +1341,6 @@
     setStatus('Đã đặt lại dữ liệu mặc định.');
   });
 
-  // === NÂNG CẤP: LƯU BỀN VỮNG iOS + TỰ ĐỘNG LIVE 1 phút + CHỚP SÁNG ĐỒNG BỘ ===
-  const styleExtra = document.createElement('style');
-  styleExtra.textContent = `
-    @keyframes dashuLiveFlash {
-      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.9); border-color: #10b981; background-color: rgba(16, 185, 129, 0.16); }
-      60% { box-shadow: 0 0 18px 4px rgba(229, 193, 88, 0.5); border-color: #e5c158; }
-      100% { box-shadow: none; }
-    }
-    .live-flash-active { animation: dashuLiveFlash 1.2s ease-out; }
-    #btnQuickSaveFloat {
-      position: fixed; bottom: 18px; right: 18px; z-index: 9999;
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #fff; border: 1px solid rgba(255,255,255,0.25);
-      border-radius: 999px; padding: 11px 18px;
-      font-weight: 700; font-size: 13px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
-      cursor: pointer; display: flex; align-items: center; gap: 6px;
-    }
-    #btnQuickSaveFloat:active { transform: scale(0.95); }
-  `;
-  document.head.appendChild(styleExtra);
-
-  function triggerLiveFlash() {
-    document.querySelectorAll('.card, .stat-card, table, [class*="card"]').forEach(el => {
-      el.classList.remove('live-flash-active');
-      void el.offsetWidth;
-      el.classList.add('live-flash-active');
-    });
-  }
-
-  function saveToIndexedDB(dataObj) {
-    try {
-      const req = indexedDB.open('DashuFinanceDB', 1);
-      req.onupgradeneeded = (e) => { e.target.result.createObjectStore('backupStore'); };
-      req.onsuccess = (e) => {
-        const tx = e.target.result.transaction('backupStore', 'readwrite');
-        tx.objectStore('backupStore').put(JSON.stringify(dataObj), 'latestState');
-      };
-    } catch (err) {}
-  }
-
-  function restoreFromIndexedDBIfNeeded() {
-    try {
-      const req = indexedDB.open('DashuFinanceDB', 1);
-      req.onupgradeneeded = (e) => { e.target.result.createObjectStore('backupStore'); };
-      req.onsuccess = (e) => {
-        const tx = e.target.result.transaction('backupStore', 'readonly');
-        const getReq = tx.objectStore('backupStore').get('latestState');
-        getReq.onsuccess = () => {
-          if (getReq.result) {
-            const saved = JSON.parse(getReq.result);
-            if (saved && (saved.accounts?.length || saved.savings?.length || saved.coins?.length)) {
-              state = Object.assign(JSON.parse(JSON.stringify(defaultData)), saved);
-              saveState(); renderAll();
-            }
-          }
-        };
-      };
-    } catch (err) {}
-  }
-
   document.addEventListener('click', () => {
     setTimeout(() => { saveState(); saveToIndexedDB(state); }, 150);
   });
@@ -1344,11 +1362,7 @@
     if (isUpdatingLive) return;
     isUpdatingLive = true;
     try {
-      await Promise.all([fetchLiveRates(), fetchBinanceCoins(), fetchStocksSSI()]);
-      saveState();
-      saveToIndexedDB(state);
-      triggerLiveFlash();
-      setStatus('Tự động cập nhật Live (1phút/lần) lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit', second:'2-digit'}));
+      await runSyncAndFlashCycle();
     } finally {
       isUpdatingLive = false;
     }
@@ -1356,16 +1370,11 @@
 
   restoreFromIndexedDBIfNeeded();
 
-  setInterval(() => {
-    document.querySelectorAll('img').forEach(img => {
-      if (!img.src.includes('IMG_0780.png')) img.src = 'IMG_0780.png?v=2';
-    });
-  }, 500);
-
   // INIT
   renderAll();
-  fetchLiveRates();
-  fetchBinanceCoins();
+  fetchLiveRates(true);
+  fetchBinanceCoins(true);
+  fetchStocksSSI(true);
 })();
 </script>
 </body>
