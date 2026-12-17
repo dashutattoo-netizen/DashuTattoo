@@ -1639,7 +1639,7 @@ return updated;
         min-height: 68px; border-radius: 10px; padding: 6px 4px;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         border: 1px solid rgba(148,163,184,0.15); background: rgba(15,23,42,0.22);
-        cursor: pointer; transition: transform 0.12s ease, border-color 0.15s ease;
+        cursor: pointer; transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
         text-align: center;
       }
       body.theme-light .cal-cell {
@@ -1649,8 +1649,15 @@ return updated;
       .cal-cell.is-empty { background: transparent; border-color: transparent; cursor: default; }
       .cal-cell.is-pos { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.45); }
       .cal-cell.is-neg { background: rgba(244,63,94,0.2); border-color: rgba(251,113,133,0.45); }
-      .cal-cell.is-today { box-shadow: 0 0 0 2px rgba(229,193,88,0.8); }
-      body.theme-light .cal-cell.is-today { box-shadow: 0 0 0 2px rgba(29,78,216,0.75); }
+      .cal-cell.is-today { outline: 1px dashed rgba(229,193,88,0.75); outline-offset: -3px; }
+      .cal-cell.is-selected {
+        border: 2px solid #e5c158 !important;
+        box-shadow: 0 0 0 2px rgba(229,193,88,0.25);
+      }
+      body.theme-light .cal-cell.is-selected {
+        border: 2px solid #1d4ed8 !important;
+        box-shadow: 0 0 0 2px rgba(29,78,216,0.2);
+      }
       .cal-day-num { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
       .cal-day-net { font-size: 11px; font-weight: 700; line-height: 1.15; }
       .cal-day-sub { font-size: 9px; opacity: 0.78; margin-top: 2px; line-height: 1.1; }
@@ -1677,7 +1684,7 @@ return updated;
   }
 
   let calYear = new Date().getFullYear();
-  let calMonth = new Date().getMonth(); // 0-11
+  let calMonth = new Date().getMonth();
   let selectedDateStr = null;
 
   function fmtCompact(num) {
@@ -1692,17 +1699,49 @@ return updated;
     return Math.round(num).toLocaleString('vi-VN') + ' đ';
   }
 
+  function getRateToVnd(currency) {
+    const cur = String(currency || 'VND').toUpperCase().trim();
+    if (cur === 'VND' || cur === 'Đ') return 1;
+    if (typeof state !== 'undefined' && state) {
+      if (state.rates && Number(state.rates[cur]) > 0) return Number(state.rates[cur]);
+      if (cur === 'MOP' && Number(state.mopVnd || state.rateMop || state.mopRate) > 0) {
+        return Number(state.mopVnd || state.rateMop || state.mopRate);
+      }
+      if (cur === 'USD' && Number(state.usdVnd || state.rateUsd || state.usdRate) > 0) {
+        return Number(state.usdVnd || state.rateUsd || state.usdRate);
+      }
+    }
+    if (cur === 'MOP') return 3226;
+    if (cur === 'USD') return 25400;
+    return 1;
+  }
+
   function getTxVnd(tx) {
-    const raw = Number(tx.amountVnd ?? tx.vnd ?? tx.amount ?? 0);
-    if (!Number.isFinite(raw)) return 0;
-    const isOut = String(tx.type || '').toLowerCase().includes('chi') || String(tx.type || '').toLowerCase() === 'expense' || String(tx.type || '') === 'out';
-    const abs = Math.abs(raw);
-    return { val: abs, isOut };
+    const typeStr = String(tx.type || tx.kind || tx.direction || '').toLowerCase();
+    const isOut =
+      typeStr.includes('chi') ||
+      typeStr.includes('expense') ||
+      typeStr === 'out' ||
+      typeStr === '-';
+
+    let vndVal = 0;
+    const explicitVnd = Number(tx.amountVnd ?? tx.vnd ?? tx.totalVnd ?? NaN);
+    if (Number.isFinite(explicitVnd) && explicitVnd !== 0) {
+      vndVal = Math.abs(explicitVnd);
+    } else {
+      const rawAmt = Number(tx.amount ?? tx.value ?? tx.price ?? 0);
+      const cur = tx.currency || tx.curr || tx.unit || 'VND';
+      vndVal = Math.abs(Number.isFinite(rawAmt) ? rawAmt : 0) * getRateToVnd(cur);
+    }
+
+    return { val: vndVal, isOut };
   }
 
   function getTransactions() {
-    if (typeof state !== 'undefined' && Array.isArray(state.transactions)) return state.transactions;
-    if (typeof state !== 'undefined' && Array.isArray(state.txs)) return state.txs;
+    if (typeof state !== 'undefined' && state) {
+      if (Array.isArray(state.transactions)) return state.transactions;
+      if (Array.isArray(state.txs)) return state.txs;
+    }
     return [];
   }
 
@@ -1747,18 +1786,16 @@ return updated;
     document.getElementById('calPrevBtn').addEventListener('click', () => {
       calMonth--;
       if (calMonth < 0) { calMonth = 11; calYear--; }
-      selectedDateStr = null;
       renderCalendarSummary();
     });
     document.getElementById('calNextBtn').addEventListener('click', () => {
       calMonth++;
       if (calMonth > 11) { calMonth = 0; calYear++; }
-      selectedDateStr = null;
       renderCalendarSummary();
     });
     document.getElementById('calMonthPicker').addEventListener('change', (e) => {
       const [y, m] = (e.target.value || '').split('-').map(Number);
-      if (y && m) { calYear = y; calMonth = m - 1; selectedDateStr = null; renderCalendarSummary(); }
+      if (y && m) { calYear = y; calMonth = m - 1; renderCalendarSummary(); }
     });
     return sec;
   }
@@ -1774,7 +1811,8 @@ return updated;
     let monthIn = 0, monthOut = 0;
 
     txs.forEach(tx => {
-      const d = String(tx.date || '').slice(0, 10);
+      const rawDate = String(tx.date || tx.createdAt || '').trim();
+      const d = rawDate.slice(0, 10);
       if (!d.startsWith(`${calYear}-${mm}-`)) return;
       const { val, isOut } = getTxVnd(tx);
       if (!dayMap[d]) dayMap[d] = { inAmt: 0, outAmt: 0, items: [] };
@@ -1801,7 +1839,8 @@ return updated;
 
     const firstDay = new Date(calYear, calMonth, 1).getDay();
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const grid = document.getElementById('calGrid');
     grid.innerHTML = '';
 
@@ -1826,6 +1865,7 @@ return updated;
       cell.className = 'cal-cell';
       if (info.items.length > 0) cell.classList.add(net >= 0 ? 'is-pos' : 'is-neg');
       if (dateStr === todayStr) cell.classList.add('is-today');
+      if (dateStr === selectedDateStr) cell.classList.add('is-selected');
 
       cell.innerHTML = `
         <div class="cal-day-num">${day}</div>
@@ -1834,7 +1874,7 @@ return updated;
       `;
       cell.addEventListener('click', () => {
         selectedDateStr = dateStr;
-        renderDayDetail(dateStr, info);
+        renderCalendarSummary();
       });
       grid.appendChild(cell);
     }
@@ -1867,9 +1907,10 @@ return updated;
     }
     const rows = info.items.map(tx => {
       const { val, isOut } = getTxVnd(tx);
-      const label = tx.note || tx.category || tx.desc || (isOut ? 'Chi' : 'Thu');
+      const label = tx.note || tx.category || tx.desc || tx.title || (isOut ? 'Chi' : 'Thu');
+      const rawDisp = tx.amount != null && tx.currency ? ` (${tx.amount} ${tx.currency})` : '';
       return `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(148,163,184,0.2);">
-        <span>${isOut ? '−' : '+'} ${label}</span>
+        <span>${isOut ? '−' : '+'} ${label}${rawDisp}</span>
         <strong class="${isOut ? 'cal-neg' : 'cal-pos'}">${isOut ? '-' : '+'}${fmtVnd(val)}</strong>
       </div>`;
     }).join('');
@@ -1893,6 +1934,10 @@ return updated;
       renderCalendarSummary();
     };
   }
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (btn) setTimeout(renderCalendarSummary, 80);
+  });
   renderCalendarSummary();
 })();
 </script>
