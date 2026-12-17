@@ -1468,5 +1468,124 @@
   }, 60000);
 })();
 </script>
+(function() {
+  const STYLE_ID = 'dashu-clear-zero-style';
+  if (!document.getElementById(STYLE_ID)) {
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = `
+      .dashu-num-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        width: 100%;
+      }
+      .dashu-num-wrap > input {
+        width: 100%;
+        padding-right: 26px !important;
+        box-sizing: border-box;
+      }
+      .dashu-reset-zero-btn {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;
+        height: 18px;
+        border: none;
+        border-radius: 50%;
+        background: rgba(148, 163, 184, 0.28);
+        color: inherit;
+        font-size: 12px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        opacity: 0.75;
+        transition: opacity 0.15s ease, background 0.15s ease;
+        z-index: 2;
+      }
+      .dashu-reset-zero-btn:hover,
+      .dashu-reset-zero-btn:active {
+        opacity: 1;
+        background: rgba(229, 193, 88, 0.45);
+      }
+      body.theme-light .dashu-reset-zero-btn {
+        background: rgba(30, 58, 138, 0.14);
+        color: #0f296a;
+      }
+      body.theme-light .dashu-reset-zero-btn:hover,
+      body.theme-light .dashu-reset-zero-btn:active {
+        background: rgba(29, 78, 216, 0.28);
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function isMoneyOrNumberInput(el) {
+    if (!el || el.tagName !== 'INPUT') return false;
+    if (el.type === 'hidden' || el.type === 'checkbox' || el.type === 'radio' || el.type === 'date' || el.type === 'file') {
+      return false;
+    }
+    if (el.dataset.noZeroBtn === 'true') return false;
+
+    const hint = `${el.id || ''} ${el.name || ''} ${el.placeholder || ''} ${el.className || ''}`.toLowerCase();
+    const looksLikeMoney = /(amount|money|price|cost|income|expense|balance|budget|rate|vnd|usd|coin|qty|num|tiền|thu|chi|giá|số)/.test(hint);
+    return el.type === 'number' || el.inputMode === 'numeric' || el.inputMode === 'decimal' || looksLikeMoney;
+  }
+
+  function attachResetButton(input) {
+    if (!isMoneyOrNumberInput(input)) return;
+    if (input.parentElement && input.parentElement.classList.contains('dashu-num-wrap')) return;
+
+    const parent = input.parentElement;
+    if (!parent) return;
+
+    const wrap = document.createElement('span');
+    wrap.className = 'dashu-num-wrap';
+
+    parent.insertBefore(wrap, input);
+    wrap.appendChild(input);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dashu-reset-zero-btn';
+    btn.title = 'Đặt về 0';
+    btn.setAttribute('aria-label', 'Đặt về 0');
+    btn.textContent = '×';
+
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+    });
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      input.value = '0';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      input.focus();
+      try {
+        input.setSelectionRange(0, input.value.length);
+      } catch (_) {}
+    });
+
+    wrap.appendChild(btn);
+  }
+
+  function scanAllInputs() {
+    document.querySelectorAll('input').forEach(attachResetButton);
+  }
+
+  scanAllInputs();
+
+  const observer = new MutationObserver(() => {
+    scanAllInputs();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
