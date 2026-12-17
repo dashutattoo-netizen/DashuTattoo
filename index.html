@@ -62,31 +62,6 @@
     overflow-x: hidden;
     transition: background 0.25s ease, color 0.25s ease;
   }
-  /* Watermark Logo ẩn */
-  .watermark-layer {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .watermark-layer img {
-    width: min(76vw, 520px);
-    height: auto;
-    opacity: 0.06;
-    filter: grayscale(15%) contrast(115%);
-    mix-blend-mode: lighten;
-    border-radius: 28px;
-    transition: opacity 0.25s ease;
-  }
-  body.theme-light .watermark-layer img {
-    opacity: 0.08;
-    mix-blend-mode: multiply;
-  }
-  .watermark-layer.hidden { opacity: 0; }
 
   .app {
     position: relative;
@@ -734,15 +709,7 @@
   function renderAll() {
     applyTheme();
     document.getElementById('displayCurrency').value = state.displayCurrency || 'VND';
-    const wm = document.getElementById('watermarkLayer');
-    const wmBtn = document.getElementById('btnToggleWm');
-    if (state.showWatermark) {
-      wm.classList.remove('hidden');
-      wmBtn.textContent = 'Logo ẩn: Bật';
-    } else {
-      wm.classList.add('hidden');
-      wmBtn.textContent = 'Logo ẩn: Tắt';
-    }
+    
 
     // Rates
     const rateCards = document.getElementById('rateCards');
