@@ -30,26 +30,26 @@
     --stat-color: #ffffff;
   }
 
-  /* GIAO DIỆN SÁNG (MÀU VÀNG) */
+  /* GIAO DIỆN SÁNG (MÀU VÀNG) - CHỮ XANH DƯƠNG ĐẬM */
   body.theme-light {
     --bg: #fdf3cc;
     --card: #fff9e6;
     --card-2: #faecc0;
     --header-bg: linear-gradient(135deg, #fff6d1, #f7df8d);
-    --border: rgba(180, 130, 20, 0.35);
-    --gold: #9a6b00;
-    --gold-dim: #7c5600;
+    --border: rgba(30, 58, 138, 0.28);
+    --gold: #1e3a8a;
+    --gold-dim: #172554;
     --blue: #1d4ed8;
-    --cobalt: #1e40af;
-    --text: #2c1f04;
-    --muted: #6e5520;
+    --cobalt: #1e3a8a;
+    --text: #0f296a;
+    --muted: #1e40af;
     --green: #047857;
     --red: #b91c1c;
-    --input-border: rgba(154, 107, 0, 0.28);
+    --input-border: rgba(30, 58, 138, 0.28);
     --modal-bg: #fff8dc;
     --status-bg: rgba(255, 248, 220, 0.92);
-    --row-border: rgba(154, 107, 0, 0.16);
-    --stat-color: #241802;
+    --row-border: rgba(30, 58, 138, 0.16);
+    --stat-color: #172554;
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1415,8 +1415,8 @@
   function flashCardsFallback() {
     document.querySelectorAll('.card, .rate-box, .status-bar').forEach(el => {
       el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
-      el.style.boxShadow = '0 0 18px rgba(16, 185, 129, 0.75)';
-      el.style.borderColor = '#10b981';
+      el.style.boxShadow = '0 0 20px rgba(229, 193, 88, 0.85)';
+      el.style.borderColor = '#e5c158';
       setTimeout(() => {
         el.style.boxShadow = '';
         el.style.borderColor = '';
