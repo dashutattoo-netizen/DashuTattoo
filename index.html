@@ -566,7 +566,12 @@
     <div class="form-group"><label>Tài khoản áp dụng</label><select id="inTxAcc"></select></div>
     <div class="form-group"><label>Số tiền (theo tiền tệ của tài khoản)</label><input type="number" id="inTxAmt" step="any" placeholder="500000" /></div>
     <div class="form-group"><label>Nội dung / Hạng mục</label><input type="text" id="inTxNote" placeholder="VD: Khách xăm thanh toán, Ăn uống Macau..." /></div>
+    <div class="form-group">
+  <label>Ngày giao dịch</label>
+  <input type="date" id="inTxDate" />
+</div>
     <div class="modal-actions">
+      
       <button type="button" class="btn-ghost" data-close="modalTx">Hủy</button>
       <button type="button" class="btn-gold" id="saveTxBtn">Lưu giao dịch</button>
     </div>
@@ -1658,6 +1663,36 @@ return updated;
   window.renderDashuCalendar = renderCalendarSummary;
   [200, 600, 1200, 2500].forEach(ms => setTimeout(renderCalendarSummary, ms));
   new MutationObserver(() => { clearTimeout(window.__dashuCalTimer); window.__dashuCalTimer = setTimeout(renderCalendarSummary, 150); }).observe(document.body, { childList: true, subtree: true });
+})();
+</script><script>
+(function() {
+  const localISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const dateEl = document.getElementById('inTxDate');
+  if (dateEl && !dateEl.value) dateEl.value = localISO();
+
+  document.getElementById('btnAddTx')?.addEventListener('click', () => {
+    const el = document.getElementById('inTxDate');
+    if (el) el.value = localISO();
+  });
+
+  document.getElementById('saveTxBtn')?.addEventListener('click', () => {
+    const picked = document.getElementById('inTxDate')?.value;
+    if (!picked) return;
+    setTimeout(() => {
+      if (typeof state !== 'undefined' && Array.isArray(state.txs) && state.txs.length) {
+        const last = state.txs[0];
+        if (last && last.date === localISO()) {
+          last.date = picked;
+          if (typeof saveState === 'function') saveState();
+          if (typeof renderAll === 'function') renderAll();
+        }
+      }
+      if (typeof window.renderDashuCalendar === 'function') window.renderDashuCalendar();
+    }, 80);
+  });
 })();
 </script>
 </body>
