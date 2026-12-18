@@ -1409,67 +1409,6 @@ return updated;
 })();
 </script><script>
 (function() {
-  const refreshBtn = document.getElementById('btnRefreshAll');
-  if (!refreshBtn) return;
-
-    function flashCardsFallback() {
-    const isLight = document.body.classList.contains('theme-light');
-    const glowColor = isLight
-      ? '0 0 20px rgba(29, 78, 216, 0.8)'
-      : '0 0 20px rgba(229, 193, 88, 0.85)';
-    const borderColor = isLight ? '#1d4ed8' : '#e5c158';
-
-    document.querySelectorAll('.card, .rate-box, .status-bar').forEach(el => {
-      el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
-      el.style.boxShadow = glowColor;
-      el.style.borderColor = borderColor;
-      setTimeout(() => {
-        el.style.boxShadow = '';
-        el.style.borderColor = '';
-      }, 1100);
-    });
-  }
-
-  async function safeSyncNow(sourceLabel) {
-    try {
-      if (typeof runSyncAndFlashCycle === 'function') {
-        await runSyncAndFlashCycle();
-      } else {
-        if (typeof fetchLiveRates === 'function') await fetchLiveRates(false);
-        if (typeof fetchBinanceCoins === 'function') await fetchBinanceCoins(false);
-        if (typeof fetchStocksSSI === 'function') await fetchStocksSSI(false);
-        if (typeof saveState === 'function') saveState();
-        if (typeof renderAll === 'function') renderAll();
-        if (typeof triggerLiveFlash === 'function') triggerLiveFlash();
-        else flashCardsFallback();
-      }
-      flashCardsFallback();
-      const statusEl = document.getElementById('syncStatus');
-      const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      if (statusEl) {
-        statusEl.textContent = `${sourceLabel} lúc ${nowStr}`;
-      }
-    } catch (err) {
-      console.error(err);
-      flashCardsFallback();
-      const statusEl = document.getElementById('syncStatus');
-      if (statusEl) {
-        statusEl.textContent = 'Đã kích hoạt phát sáng (kiểm tra kết nối mạng/API) lúc ' + new Date().toLocaleTimeString('vi-VN');
-      }
-    }
-  }
-
-  refreshBtn.addEventListener('click', () => {
-    safeSyncNow('Đã cập nhật Live thủ công');
-  });
-
-  setInterval(() => {
-    safeSyncNow('Tự động cập nhật Live (1 phút/lần)');
-  }, 60000);
-})();
-</script>
-<script>
-(function() {
   const STYLE_ID = 'dashu-cal-summary-style';
   if (!document.getElementById(STYLE_ID)) {
     const style = document.createElement('style');
@@ -1477,9 +1416,17 @@ return updated;
     style.textContent = `
       #dashu-cal-section { margin-top: 16px; }
       .cal-header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-      .cal-nav { display: inline-flex; align-items: center; gap: 8px; }
-      .cal-nav button { background: rgba(148,163,184,0.18); color: inherit; border: 1px solid rgba(148,163,184,0.28); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
-      .cal-nav input[type="month"] { background: rgba(15,23,42,0.55); color: #f8fafc; border: 1px solid rgba(229,193,88,0.45); border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 14px; }
+      .cal-nav { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .cal-nav button, .cal-nav select {
+        background: rgba(148,163,184,0.18); color: inherit; border: 1px solid rgba(148,163,184,0.28);
+        border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 600; font-size: 13px;
+      }
+      .cal-nav select { background: rgba(15,23,42,0.75); color: #f8fafc; border-color: rgba(229,193,88,0.45); }
+      body.theme-light .cal-nav select { background: #ffffff; color: #0f172a; border-color: rgba(29,78,216,0.45); }
+      .cal-nav input[type="month"] {
+        background: rgba(15,23,42,0.55); color: #f8fafc; border: 1px solid rgba(229,193,88,0.45);
+        border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 14px;
+      }
       body.theme-light .cal-nav input[type="month"] { background: #ffffff; color: #0f172a; border: 1px solid rgba(29,78,216,0.45); }
       .cal-month-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
       .cal-stat-box { background: rgba(15,23,42,0.45); border: 1px solid rgba(148,163,184,0.22); border-radius: 10px; padding: 10px 12px; }
@@ -1513,81 +1460,81 @@ return updated;
   const now0 = new Date();
   let calYear = now0.getFullYear();
   let calMonth = now0.getMonth();
+  let calCurrency = 'ALL'; // ALL = quy đổi VNĐ, hoặc VND, MOP, HKD, USD, RMB
   let selectedDateStr = `${now0.getFullYear()}-${String(now0.getMonth()+1).padStart(2,'0')}-${String(now0.getDate()).padStart(2,'0')}`;
 
-  const fmtCompact = (n) => {
+  function fmtAmt(n, cur) {
+    const isVnd = cur === 'VND';
+    const rounded = isVnd ? Math.round(n) : Number(n.toFixed(2));
+    const str = isVnd
+      ? rounded.toLocaleString('vi-VN')
+      : rounded.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    return `${str} ${cur === 'VND' ? 'đ' : cur}`;
+  }
+
+  function fmtCompact(n, cur) {
     const a = Math.abs(n), s = n > 0 ? '+' : (n < 0 ? '-' : '');
     if (a >= 1e6) return s + (a / 1e6).toFixed(2).replace(/\.00$/, '') + 'M';
     if (a >= 1e3) return s + (a / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
-    return s + Math.round(a).toLocaleString('vi-VN');
-  };
-  const fmtVnd = (n) => Math.round(n).toLocaleString('vi-VN') + ' đ';
+    return s + (cur === 'VND' ? Math.round(a).toLocaleString('vi-VN') : a.toFixed(0));
+  }
 
   function parseDateISO(str) {
     const m = String(str || '').trim().match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
     return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : '';
   }
 
-  function parseViNumber(text) {
+  function parseNumberSmart(text) {
     const s = String(text || '').replace(/[^\d.,-]/g, '').trim();
     if (!s) return 0;
     if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ''));
-    if (/^-?\d{1,3}(,\d{3})+$/.test(s)) return Number(s.replace(/,/g, ''));
-    return Number(s.replace(/\./g, '').replace(',', '.')) || 0;
+    if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ''));
+    if (/^-?\d+,\d{1,2}$/.test(s)) return Number(s.replace(',', '.'));
+    return Number(s.replace(/,/g, '')) || 0;
+  }
+
+  function detectCurrency(text) {
+    const t = String(text || '').toUpperCase();
+    if (/\bMOP\b/.test(t)) return 'MOP';
+    if (/\bHKD\b/.test(t)) return 'HKD';
+    if (/\bUSD\b/.test(t)) return 'USD';
+    if (/\b(RMB|CNY)\b/.test(t)) return 'RMB';
+    if (/Đ|VND/.test(t)) return 'VND';
+    return 'VND';
   }
 
   function findSection6() {
-    const els = Array.from(document.querySelectorAll('.card, section, div'));
-    return els.find(el => {
-      if (el.id === 'dashu-cal-section') return false;
-      const h = el.querySelector('h2, h3, .card-title');
-      return h && /6\.\s*Sổ Thu Chi/i.test(h.textContent || '');
-    });
+    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, .card-title, div'));
+    const h = headings.find(el => el.children.length === 0 && /6\.\s*Sổ Thu Chi/i.test(el.textContent || ''));
+    return h ? (h.closest('.card, section') || h.parentElement?.parentElement || null) : null;
   }
 
   function getTransactionsFromDOM() {
     const sec6 = findSection6();
-    if (!sec6) return [];
-    const rows = Array.from(sec6.querySelectorAll('table tbody tr'));
+    const root = sec6 || document;
+    const rows = Array.from(root.querySelectorAll('tr'));
     const out = [];
     rows.forEach(tr => {
       const tds = Array.from(tr.querySelectorAll('td'));
-      if (tds.length < 3) return;
+      if (tds.length < 4) return;
       const dateStr = parseDateISO(tds[0].textContent);
       if (!dateStr) return;
 
       const typeText = (tds[1].textContent || '').toLowerCase();
       const isOut = typeText.includes('chi') || typeText.includes('-') || typeText.includes('expense');
-
-      const vndCellText = tds[tds.length - 2]?.textContent || tds[tds.length - 1]?.textContent || '';
-      const val = Math.abs(parseViNumber(vndCellText));
-      if (!val) return;
-
       const note = (tds[2]?.textContent || '').trim() || (isOut ? 'Chi' : 'Thu');
-      out.push({ date: dateStr, type: isOut ? 'chi' : 'thu', amountVnd: val, note });
+
+      const amtText = (tds[3]?.textContent || '').trim();
+      const cur = detectCurrency(amtText);
+      const rawAmt = Math.abs(parseNumberSmart(amtText));
+
+      const vndTd = tds.slice().reverse().find(td => /đ\s*$/i.test((td.textContent || '').trim())) || tds[tds.length - 2];
+      const vndAmt = Math.abs(parseNumberSmart(vndTd?.textContent || ''));
+
+      if (!rawAmt && !vndAmt) return;
+      out.push({ date: dateStr, type: isOut ? 'chi' : 'thu', note, cur, rawAmt, vndAmt });
     });
     return out;
-  }
-
-  function getTransactionsFromStorage() {
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        const raw = localStorage.getItem(k);
-        if (!raw || !raw.includes('transactions')) continue;
-        const parsed = JSON.parse(raw);
-        const arr = parsed?.transactions || parsed?.state?.transactions;
-        if (!Array.isArray(arr) || !arr.length) continue;
-        return arr.map(tx => {
-          const d = parseDateISO(tx.date || tx.createdAt);
-          const t = String(tx.type || '').toLowerCase();
-          const isOut = t.includes('chi') || t === 'expense' || t === 'out';
-          const vnd = Math.abs(Number(tx.amountVnd ?? tx.vnd ?? tx.totalVnd ?? 0));
-          return d && vnd ? { date: d, type: isOut ? 'chi' : 'thu', amountVnd: vnd, note: tx.note || tx.category || '' } : null;
-        }).filter(Boolean);
-      }
-    } catch (_) {}
-    return [];
   }
 
   function ensureSection7() {
@@ -1601,6 +1548,14 @@ return updated;
       <div class="cal-header-bar">
         <h3 style="margin:0;">7. Tổng Kết Thu Chi Theo Lịch (Ngày / Tuần / Tháng)</h3>
         <div class="cal-nav">
+          <select id="calCurrencySelect" title="Chọn đơn vị tiền tệ">
+            <option value="ALL">Tất cả (VNĐ)</option>
+            <option value="VND">VNĐ</option>
+            <option value="MOP">MOP</option>
+            <option value="HKD">HKD</option>
+            <option value="USD">USD</option>
+            <option value="RMB">RMB</option>
+          </select>
           <button type="button" id="calPrevBtn">‹</button>
           <input type="month" id="calMonthPicker" />
           <button type="button" id="calNextBtn">›</button>
@@ -1614,6 +1569,10 @@ return updated;
     `;
     if (sec6 && sec6.parentNode) sec6.parentNode.insertBefore(sec, sec6.nextSibling);
     else document.body.appendChild(sec);
+
+    const sel = document.getElementById('calCurrencySelect');
+    sel.value = calCurrency;
+    sel.onchange = (e) => { calCurrency = e.target.value; renderCalendarSummary(); };
 
     document.getElementById('calPrevBtn').onclick = () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendarSummary(); };
     document.getElementById('calNextBtn').onclick = () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendarSummary(); };
@@ -1629,25 +1588,32 @@ return updated;
     const mm = String(calMonth + 1).padStart(2, '0');
     const picker = document.getElementById('calMonthPicker');
     if (picker) picker.value = `${calYear}-${mm}`;
+    const displayCur = calCurrency === 'ALL' ? 'VND' : calCurrency;
 
-    const domTxs = getTransactionsFromDOM();
-    const txs = domTxs.length ? domTxs : getTransactionsFromStorage();
-
+    const txs = getTransactionsFromDOM();
     const dayMap = {};
     let monthIn = 0, monthOut = 0;
+
     txs.forEach(tx => {
       if (!tx.date.startsWith(`${calYear}-${mm}-`)) return;
+      let amount = 0;
+      if (calCurrency === 'ALL') {
+        amount = tx.vndAmt || tx.rawAmt;
+      } else {
+        if (tx.cur !== calCurrency) return;
+        amount = tx.rawAmt;
+      }
       if (!dayMap[tx.date]) dayMap[tx.date] = { inAmt: 0, outAmt: 0, items: [] };
-      if (tx.type === 'chi') { dayMap[tx.date].outAmt += tx.amountVnd; monthOut += tx.amountVnd; }
-      else { dayMap[tx.date].inAmt += tx.amountVnd; monthIn += tx.amountVnd; }
-      dayMap[tx.date].items.push(tx);
+      if (tx.type === 'chi') { dayMap[tx.date].outAmt += amount; monthOut += amount; }
+      else { dayMap[tx.date].inAmt += amount; monthIn += amount; }
+      dayMap[tx.date].items.push({ ...tx, amount });
     });
 
     const monthNet = monthIn - monthOut;
     document.getElementById('calMonthStats').innerHTML = `
-      <div class="cal-stat-box"><div class="cal-stat-label">Tổng cộng thêm (${mm}/${calYear})</div><div class="cal-stat-val cal-pos">+${fmtVnd(monthIn)}</div></div>
-      <div class="cal-stat-box"><div class="cal-stat-label">Tổng tiêu hao (${mm}/${calYear})</div><div class="cal-stat-val cal-neg">-${fmtVnd(monthOut)}</div></div>
-      <div class="cal-stat-box"><div class="cal-stat-label">Tổng kết ròng tháng</div><div class="cal-stat-val ${monthNet >= 0 ? 'cal-pos' : 'cal-neg'}">${monthNet >= 0 ? '+' : ''}${fmtVnd(monthNet)}</div></div>
+      <div class="cal-stat-box"><div class="cal-stat-label">Tổng cộng thêm (${mm}/${calYear} · ${displayCur})</div><div class="cal-stat-val cal-pos">+${fmtAmt(monthIn, displayCur)}</div></div>
+      <div class="cal-stat-box"><div class="cal-stat-label">Tổng tiêu hao (${mm}/${calYear} · ${displayCur})</div><div class="cal-stat-val cal-neg">-${fmtAmt(monthOut, displayCur)}</div></div>
+      <div class="cal-stat-box"><div class="cal-stat-label">Tổng kết ròng tháng</div><div class="cal-stat-val ${monthNet >= 0 ? 'cal-pos' : 'cal-neg'}">${monthNet >= 0 ? '+' : ''}${fmtAmt(monthNet, displayCur)}</div></div>
     `;
 
     const firstDay = new Date(calYear, calMonth, 1).getDay();
@@ -1679,8 +1645,8 @@ return updated;
       if (dateStr === selectedDateStr) cell.classList.add('is-selected');
       cell.innerHTML = `
         <div class="cal-day-num">${day}</div>
-        ${info.items.length ? `<div class="cal-day-net ${net >= 0 ? 'cal-pos' : 'cal-neg'}">${fmtCompact(net)}</div>` : ''}
-        ${info.items.length ? `<div class="cal-day-sub">+${fmtCompact(info.inAmt).replace('+','')} / -${fmtCompact(info.outAmt).replace('+','')}</div>` : ''}
+        ${info.items.length ? `<div class="cal-day-net ${net >= 0 ? 'cal-pos' : 'cal-neg'}">${fmtCompact(net, displayCur)}</div>` : ''}
+        ${info.items.length ? `<div class="cal-day-sub">+${fmtCompact(info.inAmt, displayCur).replace('+','')} / -${fmtCompact(info.outAmt, displayCur).replace('+','')}</div>` : ''}
       `;
       cell.onclick = () => { selectedDateStr = dateStr; renderCalendarSummary(); };
       grid.appendChild(cell);
@@ -1688,7 +1654,7 @@ return updated;
 
     document.getElementById('calWeekSummary').innerHTML = weeks.map((w, i) => {
       const wn = w.inAmt - w.outAmt;
-      return `<div class="cal-week-item"><strong>Tuần ${i+1}:</strong> <span class="${wn >= 0 ? 'cal-pos' : 'cal-neg'}" style="font-weight:700;">${wn >= 0 ? '+' : ''}${fmtVnd(wn)}</span><div style="opacity:.75;margin-top:2px;">Thu: +${fmtCompact(w.inAmt).replace('+','')} · Chi: -${fmtCompact(w.outAmt).replace('+','')}</div></div>`;
+      return `<div class="cal-week-item"><strong>Tuần ${i+1}:</strong> <span class="${wn >= 0 ? 'cal-pos' : 'cal-neg'}" style="font-weight:700;">${wn >= 0 ? '+' : ''}${fmtAmt(wn, displayCur)}</span><div style="opacity:.75;margin-top:2px;">Thu: +${fmtCompact(w.inAmt, displayCur).replace('+','')} · Chi: -${fmtCompact(w.outAmt, displayCur).replace('+','')}</div></div>`;
     }).join('');
 
     const box = document.getElementById('calDetailBox');
@@ -1697,27 +1663,22 @@ return updated;
       const net = info.inAmt - info.outAmt;
       box.style.display = 'block';
       box.innerHTML = info.items.length
-        ? `<div style="margin-bottom:6px;"><strong>Chi tiết ${selectedDateStr}</strong> — Thu: <span class="cal-pos">+${fmtVnd(info.inAmt)}</span> · Chi: <span class="cal-neg">-${fmtVnd(info.outAmt)}</span> · Ròng: <strong class="${net >= 0 ? 'cal-pos' : 'cal-neg'}">${net >= 0 ? '+' : ''}${fmtVnd(net)}</strong></div>` +
-          info.items.map(t => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(148,163,184,0.2);"><span>${t.type === 'chi' ? '−' : '+'} ${t.note}</span><strong class="${t.type === 'chi' ? 'cal-neg' : 'cal-pos'}">${t.type === 'chi' ? '-' : '+'}${fmtVnd(t.amountVnd)}</strong></div>`).join('')
-        : `<strong>Ngày ${selectedDateStr}:</strong> Chưa có giao dịch.`;
+        ? `<div style="margin-bottom:6px;"><strong>Chi tiết ${selectedDateStr} (${displayCur})</strong> — Thu: <span class="cal-pos">+${fmtAmt(info.inAmt, displayCur)}</span> · Chi: <span class="cal-neg">-${fmtAmt(info.outAmt, displayCur)}</span> · Ròng: <strong class="${net >= 0 ? 'cal-pos' : 'cal-neg'}">${net >= 0 ? '+' : ''}${fmtAmt(net, displayCur)}</strong></div>` +
+          info.items.map(t => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(148,163,184,0.2);"><span>${t.type === 'chi' ? '−' : '+'} ${t.note}</span><strong class="${t.type === 'chi' ? 'cal-neg' : 'cal-pos'}">${t.type === 'chi' ? '-' : '+'}${fmtAmt(t.amount, displayCur)}</strong></div>`).join('')
+        : `<strong>Ngày ${selectedDateStr} (${displayCur}):</strong> Chưa có giao dịch.`;
     } else {
       box.style.display = 'none';
     }
   }
 
   window.renderDashuCalendar = renderCalendarSummary;
-  const sec6 = findSection6();
-  if (sec6 && !window.__dashuCalObs) {
-    window.__dashuCalObs = new MutationObserver(() => {
-      clearTimeout(window.__dashuCalTimer);
-      window.__dashuCalTimer = setTimeout(renderCalendarSummary, 120);
-    });
-    window.__dashuCalObs.observe(sec6, { childList: true, subtree: true, characterData: true });
-  }
-  renderCalendarSummary();
-  setTimeout(renderCalendarSummary, 600);
+  [200, 600, 1200, 2500].forEach(ms => setTimeout(renderCalendarSummary, ms));
+  const obs = new MutationObserver(() => {
+    clearTimeout(window.__dashuCalTimer);
+    window.__dashuCalTimer = setTimeout(renderCalendarSummary, 150);
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
 })();
-  
 </script>
 </body>
 </html>
