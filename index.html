@@ -1525,7 +1525,8 @@ return updated;
       const isOut = typeText.includes('chi') || typeText.includes('-') || typeText.includes('expense');
       const note = (tds[2]?.textContent || '').trim() || (isOut ? 'Chi' : 'Thu');
 
-      const amtText = (tds[3]?.textContent || '').trim();
+      const amtTd = tds.find(td => /\b(MOP|HKD|USD|RMB|CNY)\b/i.test(td.textContent || '')) || tds[3];
+      const amtText = (amtTd?.textContent || '').trim();
       const cur = detectCurrency(amtText);
       const rawAmt = Math.abs(parseNumberSmart(amtText));
 
@@ -1586,10 +1587,38 @@ return updated;
 
   function renderCalendarSummary() {
     ensureSection7();
+    const sel = document.getElementById('calCurrencySelect');
+    if (sel) {
+      sel.value = calCurrency;
+      sel.onchange = (e) => {
+        calCurrency = e.target.value;
+        renderCalendarSummary();
+      };
+    }
+
     const mm = String(calMonth + 1).padStart(2, '0');
     const picker = document.getElementById('calMonthPicker');
     if (picker) picker.value = `${calYear}-${mm}`;
     const displayCur = calCurrency === 'ALL' ? 'VND' : calCurrency;
+
+    const txs = getTransactionsFromDOM();
+    const dayMap = {};
+    let monthIn = 0, monthOut = 0;
+
+    txs.forEach(tx => {
+      if (!tx.date.startsWith(`${calYear}-${mm}-`)) return;
+      let amount = 0;
+      if (calCurrency === 'ALL') {
+        amount = tx.vndAmt || tx.rawAmt;
+      } else {
+        if (tx.cur !== calCurrency) return;
+        amount = tx.rawAmt;
+      }
+      if (!dayMap[tx.date]) dayMap[tx.date] = { inAmt: 0, outAmt: 0, items: [] };
+      if (tx.type === 'chi') { dayMap[tx.date].outAmt += amount; monthOut += amount; }
+      else { dayMap[tx.date].inAmt += amount; monthIn += amount; }
+      dayMap[tx.date].items.push({ ...tx, amount });
+    });
 
     const txs = getTransactionsFromDOM();
     const dayMap = {};
