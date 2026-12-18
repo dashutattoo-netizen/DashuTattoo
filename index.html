@@ -983,15 +983,21 @@ return updated;
     return updated;
   }
 
-  // === NÂNG CẤP: LƯU BỀN VỮNG iOS + CHỚP SÁNG ĐỒNG BỘ MỖI 1 PHÚT ===
+  // === NÂNG CẤP: LƯU BỀN VỮNG iOS + ĐỒNG BỘ LIVE (NHỊP DO BỘ CUỐI FILE ĐIỀU PHỐI) ===
   const styleExtra = document.createElement('style');
   styleExtra.textContent = `
-    @keyframes dashuLiveFlash {
-      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.9); border-color: #10b981; background-color: rgba(16, 185, 129, 0.16); }
-      60% { box-shadow: 0 0 18px 4px rgba(229, 193, 88, 0.5); border-color: #e5c158; }
+    @keyframes dashuLiveFlashGold {
+      0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9); border-color: #facc15; }
+      60% { box-shadow: 0 0 20px 4px rgba(229, 193, 88, 0.65); border-color: #e5c158; }
       100% { box-shadow: none; }
     }
-    .live-flash-active { animation: dashuLiveFlash 1.2s ease-out; }
+    @keyframes dashuLiveFlashNavy {
+      0% { box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.88); border-color: #1e3a8a; }
+      60% { box-shadow: 0 0 20px 4px rgba(37, 99, 235, 0.55); border-color: #2563eb; }
+      100% { box-shadow: none; }
+    }
+    .live-flash-active { animation: dashuLiveFlashGold 1.2s ease-out; }
+    body.theme-light .live-flash-active { animation: dashuLiveFlashNavy 1.2s ease-out; }
     #btnQuickSaveFloat {
       position: fixed; bottom: 18px; right: 18px; z-index: 9999;
       background: linear-gradient(135deg, #10b981, #059669);
@@ -1006,7 +1012,8 @@ return updated;
   document.head.appendChild(styleExtra);
 
   function triggerLiveFlash() {
-    document.querySelectorAll('.card, .stat-card, table, [class*="card"]').forEach(el => {
+    document.querySelectorAll('.header, .status-bar, .card, .rate-box, #dashu-cal-section, table').forEach(el => {
+      if (el.closest('.modal-backdrop')) return;
       el.classList.remove('live-flash-active');
       void el.offsetWidth;
       el.classList.add('live-flash-active');
@@ -1036,7 +1043,8 @@ return updated;
             const saved = JSON.parse(getReq.result);
             if (saved && (saved.accounts?.length || saved.savings?.length || saved.coins?.length)) {
               state = Object.assign(JSON.parse(JSON.stringify(defaultData)), saved);
-              saveState(); renderAll();
+              saveState();
+              renderAll();
             }
           }
         };
@@ -1055,18 +1063,14 @@ return updated;
       saveToIndexedDB(state);
       renderAll();
       triggerLiveFlash();
-      setStatus('Tự động cập nhật Live (1 phút/lần) lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
     } catch (err) {
       console.error(err);
     }
   }
 
-  document.getElementById('btnFetchRates').addEventListener('click', () => fetchLiveRates(true));
-  document.getElementById('btnFetchCoin').addEventListener('click', () => fetchBinanceCoins(true));
-  document.getElementById('btnFetchStock').addEventListener('click', () => fetchStocksSSI(true));
-  document.getElementById('btnRefreshAll').addEventListener('click', async () => {
-    await runSyncAndFlashCycle();
-  });
+  document.getElementById('btnFetchRates')?.addEventListener('click', () => fetchLiveRates(true));
+  document.getElementById('btnFetchCoin')?.addEventListener('click', () => fetchBinanceCoins(true));
+  document.getElementById('btnFetchStock')?.addEventListener('click', () => fetchStocksSSI(true));
 
   // EDIT RATES MODAL
   document.getElementById('btnEditRates').addEventListener('click', () => {
@@ -1393,7 +1397,7 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
   fetchStocksSSI(true);
 })();
 </script>
-<script>
+<<script>
 (function() {
   const STYLE_ID = 'dashu-cal-summary-style';
   if (!document.getElementById(STYLE_ID)) {
