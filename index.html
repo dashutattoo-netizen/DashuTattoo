@@ -1371,17 +1371,7 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
   });
   document.body.appendChild(quickSaveBtn);
 
-   // Tự động cập nhật Live + chớp sáng đồng bộ mỗi 1 phút
-  const ensureLiveFlashFn = typeof triggerLiveFlash === 'function'
-    ? triggerLiveFlash
-    : function() {
-        document.querySelectorAll('.card, .stat-card, table, [class*="card"]').forEach(el => {
-          el.classList.remove('live-flash-active');
-          void el.offsetWidth;
-          el.classList.add('live-flash-active');
-        });
-      };
-
+  // Xuất hàm đồng bộ Live cho bộ điều phối duy nhất ở cuối file (tránh chạy 2 interval trùng)
   const ensureSyncAndFlashCycle = typeof runSyncAndFlashCycle === 'function'
     ? runSyncAndFlashCycle
     : async function() {
@@ -1393,29 +1383,9 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
         if (typeof saveState === 'function') saveState();
         if (typeof saveToIndexedDB === 'function') saveToIndexedDB(state);
         if (typeof renderAll === 'function') renderAll();
-        ensureLiveFlashFn();
-        if (typeof setStatus === 'function') {
-          setStatus('Tự động cập nhật Live (1 phút/lần) lúc ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-        }
       };
 
-  let isUpdatingLive = false;
-  setInterval(async () => {
-    if (isUpdatingLive) return;
-    isUpdatingLive = true;
-    try {
-      await ensureSyncAndFlashCycle();
-    } catch (err) {
-      console.error(err);
-    } finally {
-      isUpdatingLive = false;
-    }
-  }, 60000);
-
-  if (typeof restoreFromIndexedDBIfNeeded === 'function') {
-    restoreFromIndexedDBIfNeeded();
-  }
-
+  window.__dashuRunLiveSync = ensureSyncAndFlashCycle;
   // INIT
   renderAll();
   fetchLiveRates(true);
@@ -1679,56 +1649,46 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
   const TICK_MS = 60000;
   const refreshBtn = document.getElementById('btnRefreshAll');
 
-  const isLightTheme = () => {
-    const b = document.body;
-    const h = document.documentElement;
-    return (
-      b?.classList.contains('light') ||
-      b?.classList.contains('theme-light') ||
-      b?.getAttribute('data-theme') === 'light' ||
-      h?.classList.contains('light') ||
-      h?.getAttribute('data-theme') === 'light'
-    );
-  };
+  const isLightTheme = () => document.body.classList.contains('theme-light');
 
-  function flashCardsFallback() {
+  function flashAllFrames() {
     const light = isLightTheme();
     const glow = light
-      ? '0 0 22px rgba(37, 99, 235, 0.8)'
-      : '0 0 22px rgba(250, 204, 21, 0.85)';
-    const border = light ? '#2563eb' : '#facc15';
+      ? '0 0 22px 4px rgba(30, 58, 138, 0.85)'
+      : '0 0 22px 4px rgba(250, 204, 21, 0.9)';
+    const border = light ? '#1e3a8a' : '#e5c158';
 
     const targets = Array.from(
-      document.querySelectorAll('.card, .rate-box, .status-bar, section, #dashu-cal-section')
-    ).filter(el => !el.closest('.modal, .modal-backdrop, [role="dialog"]'));
+      document.querySelectorAll('.header, .status-bar, .card, .rate-box, #dashu-cal-section, table')
+    ).filter(el => !el.closest('.modal-backdrop'));
 
     targets.forEach(el => {
-      el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
+      el.style.transition = 'box-shadow 0.28s ease, border-color 0.28s ease';
       el.style.boxShadow = glow;
       el.style.borderColor = border;
       clearTimeout(el.__dashuFlashTimer);
       el.__dashuFlashTimer = setTimeout(() => {
         el.style.boxShadow = '';
         el.style.borderColor = '';
-      }, 1100);
+      }, 1150);
     });
   }
 
-  async function safeSyncNow(sourceLabel, { silentIfHidden = false } = {}) {
+  async function runUnifiedSync(sourceLabel, { silentIfHidden = false } = {}) {
     if (silentIfHidden && document.hidden) return;
+    flashAllFrames();
     try {
-      if (typeof runSyncAndFlashCycle === 'function') {
-        await runSyncAndFlashCycle();
+      if (typeof window.__dashuRunLiveSync === 'function') {
+        await window.__dashuRunLiveSync();
       } else {
-        if (typeof fetchLiveRates === 'function') await fetchLiveRates(false);
-        if (typeof fetchBinanceCoins === 'function') await fetchBinanceCoins(false);
-        if (typeof fetchStocksSSI === 'function') await fetchStocksSSI(false);
-        if (typeof saveState === 'function') saveState();
-        if (typeof renderAll === 'function') renderAll();
-        if (typeof window.renderDashuCalendar === 'function') window.renderDashuCalendar();
-        if (typeof triggerLiveFlash === 'function') triggerLiveFlash();
+        ['btnFetchRates', 'btnFetchCoin', 'btnFetchStock'].forEach(id => {
+          const btn = document.getElementById(id);
+          if (btn) btn.click();
+        });
       }
-      flashCardsFallback();
+      if (typeof window.renderDashuCalendar === 'function') {
+        setTimeout(() => window.renderDashuCalendar(), 500);
+      }
       const statusEl = document.getElementById('syncStatus');
       const nowStr = new Date().toLocaleTimeString('vi-VN', {
         hour: '2-digit', minute: '2-digit', second: '2-digit'
@@ -1736,110 +1696,19 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
       if (statusEl) statusEl.textContent = `${sourceLabel} lúc ${nowStr}`;
     } catch (err) {
       console.error(err);
-      flashCardsFallback();
-      const statusEl = document.getElementById('syncStatus');
-      if (statusEl) {
-        statusEl.textContent =
-          'Đã kích hoạt phát sáng (kiểm tra kết nối mạng/API) lúc ' +
-          new Date().toLocaleTimeString('vi-VN');
-      }
     }
   }
 
-  if (refreshBtn) {
+  if (refreshBtn && !refreshBtn.dataset.dashuBound) {
+    refreshBtn.dataset.dashuBound = '1';
     refreshBtn.addEventListener('click', () => {
-      safeSyncNow('Đã cập nhật Live thủ công');
+      runUnifiedSync('Đã cập nhật Live thủ công');
     });
   }
 
   if (window.__dashuAutoRefreshTimer) clearInterval(window.__dashuAutoRefreshTimer);
   window.__dashuAutoRefreshTimer = setInterval(() => {
-    safeSyncNow('Tự động cập nhật Live (1 phút/lần)', { silentIfHidden: true });
-  }, TICK_MS);
-})();
-</script>
-</body>
-</html><script>
-(function() {
-  const TICK_MS = 60000;
-  const refreshBtn = document.getElementById('btnRefreshAll');
-
-  const isLightTheme = () => {
-    const b = document.body;
-    const h = document.documentElement;
-    return (
-      b?.classList.contains('light') ||
-      b?.classList.contains('theme-light') ||
-      b?.getAttribute('data-theme') === 'light' ||
-      h?.classList.contains('light') ||
-      h?.getAttribute('data-theme') === 'light'
-    );
-  };
-
-  function flashCardsFallback() {
-    const light = isLightTheme();
-    const glow = light
-      ? '0 0 22px rgba(37, 99, 235, 0.8)'
-      : '0 0 22px rgba(250, 204, 21, 0.85)';
-    const border = light ? '#2563eb' : '#facc15';
-
-    const targets = Array.from(
-      document.querySelectorAll('.card, .rate-box, .status-bar, section, #dashu-cal-section')
-    ).filter(el => !el.closest('.modal, .modal-backdrop, [role="dialog"]'));
-
-    targets.forEach(el => {
-      el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
-      el.style.boxShadow = glow;
-      el.style.borderColor = border;
-      clearTimeout(el.__dashuFlashTimer);
-      el.__dashuFlashTimer = setTimeout(() => {
-        el.style.boxShadow = '';
-        el.style.borderColor = '';
-      }, 1100);
-    });
-  }
-
-  async function safeSyncNow(sourceLabel, { silentIfHidden = false } = {}) {
-    if (silentIfHidden && document.hidden) return;
-    try {
-      if (typeof runSyncAndFlashCycle === 'function') {
-        await runSyncAndFlashCycle();
-      } else {
-        if (typeof fetchLiveRates === 'function') await fetchLiveRates(false);
-        if (typeof fetchBinanceCoins === 'function') await fetchBinanceCoins(false);
-        if (typeof fetchStocksSSI === 'function') await fetchStocksSSI(false);
-        if (typeof saveState === 'function') saveState();
-        if (typeof renderAll === 'function') renderAll();
-        if (typeof window.renderDashuCalendar === 'function') window.renderDashuCalendar();
-        if (typeof triggerLiveFlash === 'function') triggerLiveFlash();
-      }
-      flashCardsFallback();
-      const statusEl = document.getElementById('syncStatus');
-      const nowStr = new Date().toLocaleTimeString('vi-VN', {
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
-      });
-      if (statusEl) statusEl.textContent = `${sourceLabel} lúc ${nowStr}`;
-    } catch (err) {
-      console.error(err);
-      flashCardsFallback();
-      const statusEl = document.getElementById('syncStatus');
-      if (statusEl) {
-        statusEl.textContent =
-          'Đã kích hoạt phát sáng (kiểm tra kết nối mạng/API) lúc ' +
-          new Date().toLocaleTimeString('vi-VN');
-      }
-    }
-  }
-
-  if (refreshBtn) {
-    refreshBtn.addEventListener('click', () => {
-      safeSyncNow('Đã cập nhật Live thủ công');
-    });
-  }
-
-  if (window.__dashuAutoRefreshTimer) clearInterval(window.__dashuAutoRefreshTimer);
-  window.__dashuAutoRefreshTimer = setInterval(() => {
-    safeSyncNow('Tự động cập nhật Live (1 phút/lần)', { silentIfHidden: true });
+    runUnifiedSync('Tự động cập nhật Live (1 phút/lần)', { silentIfHidden: true });
   }, TICK_MS);
 })();
 </script>
