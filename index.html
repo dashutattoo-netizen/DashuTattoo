@@ -1428,23 +1428,51 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
       clearTimeout(el.__ft);el.__ft=setTimeout(()=>{el.style.boxShadow='';el.style.borderColor='';},1200);
     });
   }
-  let busy=false;
+  function cleanWeekQuotes(){
+    const box=document.getElementById('calWeekSummary');
+    if(!box)return;
+    box.querySelectorAll('.rate-box').forEach(el=>{
+      el.childNodes.forEach(n=>{
+        if(n.nodeType===3&&n.nodeValue.trim()==="'")n.nodeValue='';
+      });
+    });
+  }
+  let busy=false,busyGuard=null;
   async function sync(label,silent=false){
-    if(silent&&document.hidden)return;if(busy)return;busy=true;flashAll();
+    if(silent&&document.hidden)return;
+    if(busy)return;
+    busy=true;
+    clearTimeout(busyGuard);
+    busyGuard=setTimeout(()=>{busy=false;},12000);
+    flashAll();
     try{
-      if(typeof window.__dashuRunLiveSync==='function')await window.__dashuRunLiveSync();
-      else['btnFetchRates','btnFetchCoin','btnFetchStock'].forEach(id=>document.getElementById(id)?.click());
+      if(typeof window.__dashuRunLiveSync==='function'){
+        await Promise.race([
+          window.__dashuRunLiveSync(),
+          new Promise(r=>setTimeout(r,10000))
+        ]);
+      }else{
+        ['btnFetchRates','btnFetchCoin','btnFetchStock'].forEach(id=>document.getElementById(id)?.click());
+      }
       window.renderDashuCalendar?.();
+      cleanWeekQuotes();
       const st=document.getElementById('syncStatus');
       if(st)st.textContent=`${label} lúc ${new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
-    }finally{busy=false;}
+    }catch(e){
+      console.error(e);
+    }finally{
+      clearTimeout(busyGuard);
+      busy=false;
+    }
   }
-  if(btn&&!btn.dataset.bound){btn.dataset.bound='1';btn.addEventListener('click',()=>sync('Đã cập nhật Live thủ công'));}
+  if(btn&&!btn.dataset.bound){
+    btn.dataset.bound='1';
+    btn.addEventListener('click',()=>sync('Đã cập nhật Live thủ công'));
+  }
   clearInterval(window.__dashuAutoRefreshTimer);
   window.__dashuAutoRefreshTimer=setInterval(()=>sync('Tự động cập nhật Live (1 phút/lần)',true),TICK);
+  setTimeout(cleanWeekQuotes,300);
 })();
 </script>
-</body>
-</html>
 </body>
 </html>
