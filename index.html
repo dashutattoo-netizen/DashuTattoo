@@ -1430,61 +1430,63 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
         el.style.transition='box-shadow .22s ease-in,border-color .22s ease-in';
         el.style.boxShadow='';el.style.borderColor='';
       },160);
+    });
   }
-  function cleanTableCommas() {
-  const targets = [
-    document.getElementById('calWeekSummary'),
-    document.getElementById('savingList'),
-    document.getElementById('accountBody'),
-    document.getElementById('coinBody'),
-    document.getElementById('stockBody'),
-    document.getElementById('txBody')
-  ].filter(Boolean);
-
-  targets.forEach(root => {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const toRemove = [];
-    let node;
-    while ((node = walker.nextNode())) {
-      const txt = node.nodeValue.trim();
-      if (txt === ',' || txt === "'" || txt === '"') {
-        toRemove.push(node);
-      }
-    }
-    toRemove.forEach(n => n.remove());
-  });
-}
   function cleanWeekQuotes(){
     const box=document.getElementById('calWeekSummary');
     if(!box)return;
     box.querySelectorAll('.rate-box').forEach(el=>{
       el.childNodes.forEach(n=>{
-        if(n.nodeType===3&&n.nodeValue.trim()==="'")n.nodeValue='';
+        if(n.nodeType===3&&n.nodeValue.trim()==='')n.nodeValue='';
       });
     });
   }
- async function sync(label,silent=false){
-  if(silent&&document.hidden)return;
-  flashAll();
-  try{
-    if(typeof window.__dashuRunLiveSync==='function'){
-      await Promise.race([
-        window.__dashuRunLiveSync(),
-        new Promise(r=>setTimeout(r,8000))
-      ]);
-    }else{
-      ['btnFetchRates','btnFetchCoin','btnFetchStock'].forEach(id=>document.getElementById(id)?.click());
-    }
-    window.renderDashuCalendar?.();
-    
-    cleanTableCommas();
-    const st=document.getElementById('syncStatus');
-    if(st)st.textContent=`${label} lúc ${new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
-  }catch(e){console.error(e);}
-}
+  function cleanTableCommas(){
+    const targets=[
+      document.getElementById('calWeekSummary'),
+      document.getElementById('savingList'),
+      document.getElementById('accountBody'),
+      document.getElementById('coinBody'),
+      document.getElementById('stockBody'),
+      document.getElementById('txBody')
+    ].filter(Boolean);
+    targets.forEach(root=>{
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      const nodes=[];
+      let n;
+      while((n=walker.nextNode()))nodes.push(n);
+      nodes.forEach(t=>{
+        const v=t.nodeValue.trim();
+        if(v===','||v==="'"||v==='"')t.remove();
+        else if(/^\s*,\s*$/.test(t.nodeValue))t.nodeValue='';
+      });
+    });
+  }
+  async function sync(label,silent=false){
+    if(silent&&document.hidden)return;
+    try{flashAll();}catch(e){}
+    try{
+      if(typeof window.__dashuRunLiveSync==='function'){
+        await Promise.race([
+          window.__dashuRunLiveSync(),
+          new Promise(r=>setTimeout(r,8000))
+        ]);
+      }else{
+        ['btnFetchRates','btnFetchCoin','btnFetchStock'].forEach(id=>document.getElementById(id)?.click?.());
+      }
+      window.renderDashuCalendar?.();
+      cleanWeekQuotes();
+      cleanTableCommas();
+      const st=document.getElementById('syncStatus');
+      if(st)st.textContent=`${label} lúc ${new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+    }catch(e){console.error(e);}
+  }
   if(btn&&!btn.dataset.bound){
     btn.dataset.bound='1';
-    btn.addEventListener('click',()=>sync('Đã cập nhật Live thủ công'));
+    btn.addEventListener('click',()=>{
+      try{flashAll();}catch(e){}
+      sync('Đã cập nhật Live thủ công');
+    });
   }
   clearInterval(window.__dashuAutoRefreshTimer);
   window.__dashuAutoRefreshTimer=setInterval(()=>sync('Tự động cập nhật Live (1 phút/lần)',true),TICK);
