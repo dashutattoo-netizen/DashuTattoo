@@ -1402,9 +1402,9 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
   const now0=new Date();let calYear=now0.getFullYear(),calMonth=now0.getMonth(),calCurrency='ALL';
   let selectedDateStr=`${now0.getFullYear()}-${String(now0.getMonth()+1).padStart(2,'0')}-${String(now0.getDate()).padStart(2,'0')}`;
   const fmtAmt=(n,c)=>c==='VND'?Math.round(n).toLocaleString('vi-VN')+' đ':Number(n.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2})+' '+c;
-  const fmtCompact=(n,c)=>{const a=Math.abs(n),s=n>0?'+':(n<0?'-':'');return a>=1e6?s+(a/1e6).toFixed(2).replace(/\.00$/,'')+'M':a>=1e3?s+(a/1e3).toFixed(1).replace(/\.0$/,'')+'K':s+(c==='VND'?Math.round(a).toLocaleString('vi-VN'):a.toFixed(0));};
+const fmtCompact=(n,c)=>{const a=Math.abs(n),s=n>0?'+':(n<0?'-':'');if(c==='VND'||!c){if(a>=1e6)return s+(a/1e6).toFixed(2).replace(/\.?0+$/,'')+'tr';if(a>=1e3)return s+Math.round(a/1e3)+'k';return s+Math.round(a).toLocaleString('vi-VN')+'đ';}return a>=1e6?s+(a/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':a>=1e3?s+(a/1e3).toFixed(1).replace(/\.0$/,'')+'K':s+a.toFixed(0);};
   const parseDateISO=s=>{const m=String(s||'').match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:'';};
-  const parseNum=t=>{const s=String(t||'').replace(/[^\d.,-]/g,'').replace(/,/g,'');const n=Number(s);return Number.isFinite(n)?Math.abs(n):0;};
+const parseNum=t=>{const s=String(t||'').trim().replace(/[^\d.,-]/g,'');if(!s)return 0;const norm=/^\d{1,3}(\.\d{3})+$/.test(s)?s.replace(/\./g,''):s.replace(/,/g,'');const n=Number(norm);return Number.isFinite(n)?Math.abs(n):0;};
   const detectCur=t=>/\bMOP\b/i.test(t)?'MOP':/\bHKD\b/i.test(t)?'HKD':/\bUSD\b/i.test(t)?'USD':/\b(RMB|CNY)\b/i.test(t)?'RMB':'VND';
   const findSec6=()=>Array.from(document.querySelectorAll('.card-title,h2,h3,div')).find(n=>n.children.length===0&&/6\.\s*Sổ Thu Chi/i.test(n.textContent||''))?.closest('.card')||null;
   const getTxs=()=>{const out=[];(findSec6()||document).querySelectorAll('tr').forEach(tr=>{const tds=tr.querySelectorAll('td');if(tds.length<4)return;const date=parseDateISO(tds[0].textContent);if(!date)return;const type=/chi|expense|-/i.test(tds[1].textContent||'')?'chi':'thu';const note=(tds[2].textContent||'').trim();const amtTxt=(tds[3].textContent||'').trim();out.push({date,type,note,cur:detectCur(amtTxt),rawAmt:parseNum(amtTxt),vndAmt:parseNum(tds[tds.length-2]?.textContent||'')});});return out;};
@@ -1423,13 +1423,13 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
     const border=light?'#1e3a8a':'#facc15';
     document.querySelectorAll('.header,.status-bar,.card,.rate-box,#dashu-cal-section').forEach(el=>{
       if(el.closest('.modal-backdrop'))return;
-      el.style.transition='box-shadow .08s ease-out,border-color .08s ease-out';
+      el.style.transition='box-shadow .14s ease-out,border-color .14s ease-out';
       el.style.boxShadow=glow;el.style.borderColor=border;
       clearTimeout(el.__ft);
       el.__ft=setTimeout(()=>{
-        el.style.transition='box-shadow .22s ease-in,border-color .22s ease-in';
+        el.style.transition='box-shadow .42s ease-in,border-color .42s ease-in';
         el.style.boxShadow='';el.style.borderColor='';
-      },160);
+      },260);
     });
   }
   function cleanWeekQuotes(){
