@@ -1419,15 +1419,41 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
   const TICK=60000,btn=document.getElementById('btnRefreshAll');
   function flashAll(){
     const light=document.body.classList.contains('theme-light');
-    const glow=light?'0 0 22px 4px rgba(30,58,138,0.88)':'0 0 22px 4px rgba(250,204,21,0.92)';
+    const glow=light?'0 0 14px 2px rgba(30,58,138,0.92)':'0 0 14px 2px rgba(250,204,21,0.95)';
     const border=light?'#1e3a8a':'#facc15';
     document.querySelectorAll('.header,.status-bar,.card,.rate-box,#dashu-cal-section').forEach(el=>{
       if(el.closest('.modal-backdrop'))return;
-      el.style.transition='box-shadow .28s ease,border-color .28s ease';
+      el.style.transition='box-shadow .08s ease-out,border-color .08s ease-out';
       el.style.boxShadow=glow;el.style.borderColor=border;
-      clearTimeout(el.__ft);el.__ft=setTimeout(()=>{el.style.boxShadow='';el.style.borderColor='';},1200);
-    });
+      clearTimeout(el.__ft);
+      el.__ft=setTimeout(()=>{
+        el.style.transition='box-shadow .22s ease-in,border-color .22s ease-in';
+        el.style.boxShadow='';el.style.borderColor='';
+      },160);
   }
+  function cleanTableCommas() {
+  const targets = [
+    document.getElementById('calWeekSummary'),
+    document.getElementById('savingList'),
+    document.getElementById('accountBody'),
+    document.getElementById('coinBody'),
+    document.getElementById('stockBody'),
+    document.getElementById('txBody')
+  ].filter(Boolean);
+
+  targets.forEach(root => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const toRemove = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      const txt = node.nodeValue.trim();
+      if (txt === ',' || txt === "'" || txt === '"') {
+        toRemove.push(node);
+      }
+    }
+    toRemove.forEach(n => n.remove());
+  });
+}
   function cleanWeekQuotes(){
     const box=document.getElementById('calWeekSummary');
     if(!box)return;
@@ -1450,7 +1476,8 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
       ['btnFetchRates','btnFetchCoin','btnFetchStock'].forEach(id=>document.getElementById(id)?.click());
     }
     window.renderDashuCalendar?.();
-    cleanWeekQuotes();
+    
+    cleanTableCommas();
     const st=document.getElementById('syncStatus');
     if(st)st.textContent=`${label} lúc ${new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
   }catch(e){console.error(e);}
@@ -1462,6 +1489,7 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
   clearInterval(window.__dashuAutoRefreshTimer);
   window.__dashuAutoRefreshTimer=setInterval(()=>sync('Tự động cập nhật Live (1 phút/lần)',true),TICK);
   setTimeout(cleanWeekQuotes,300);
+  setTimeout(cleanTableCommas,400);
 })();
 </script>
 </body>
