@@ -366,7 +366,7 @@
     <div class="rate-pills" id="rateCards"></div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid var(--row-border);">
       <span style="font-size:0.8rem; color:var(--muted);">Tính nhanh:</span>
-      <input type="number" id="convAmount" value="1000" style="width:120px;" />
+      <input type="number" id="convAmount" value="1000" />
       <select id="convFrom">
         <option value="MOP" selected>MOP (Ma Cao)</option>
         <option value="HKD">HKD (Hồng Kông)</option>
@@ -1550,7 +1550,7 @@ const parseNum=t=>{const s=String(t||'').trim().replace(/[^\d.,-]/g,'');if(!s)re
     .dashu-clr-wrap{position:relative;display:inline-flex;align-items:center;width:100%;}
     .dashu-clr-wrap>input{padding-right:30px!important;width:100%;}
     .dashu-clr-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:none;border-radius:999px;background:rgba(229,193,88,0.22);color:var(--gold);font-size:12px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;}
-    .dashu-clr-wrap.has-val>input:focus+.dashu-clr-btn,.dashu-clr-wrap.has-val:hover>.dashu-clr-btn{display:inline-flex;}
+    .dashu-clr-wrap.has-val>.dashu-clr-btn{display:inline-flex;}
   `;
   document.head.appendChild(st);
 
