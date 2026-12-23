@@ -1,77 +1,98 @@
 <!DOCTYPE html>
 <html>
-<body style="margin:0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;color:#fff;font-family:sans-serif;">
-  <p>Chạm giữ vào ảnh bên dưới → chọn <b>Lưu vào Ảnh</b></p>
-  <img id="logo" style="width:240px;height:240px;border-radius:48px;box-shadow:0 12px 30px rgba(0,0,0,0.6);" />
+<body style="margin:0;background:#090d16;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;color:#fff;font-family:-apple-system,sans-serif;">
+  <p style="margin-bottom:16px;font-size:15px;">Chạm giữ vào hình bên dưới → chọn <b>Lưu vào Ảnh</b></p>
+  <img id="logo" style="width:260px;height:260px;border-radius:56px;box-shadow:0 20px 50px rgba(0,0,0,0.8);" />
   <script>
     const c = document.createElement('canvas');
-    c.width = c.height = 512;
+    c.width = c.height = 1024;
     const ctx = c.getContext('2d');
 
-    // Nền xanh dương đậm Cobalt sang trọng
-    const bg = ctx.createLinearGradient(0, 0, 512, 512);
-    bg.addColorStop(0, '#003893');
-    bg.addColorStop(0.5, '#071952');
-    bg.addColorStop(1, '#020617');
+    // 1. Nền xanh dương đậm hoàng gia (Deep Royal Cobalt)
+    const bg = ctx.createRadialGradient(512, 420, 80, 512, 512, 740);
+    bg.addColorStop(0, '#0f3d91');
+    bg.addColorStop(0.55, '#071b48');
+    bg.addColorStop(1, '#020714');
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, 1024, 1024);
 
-    // Ánh hào quang vàng 24K nhẹ phía sau
-    const glow = ctx.createRadialGradient(256, 256, 40, 256, 256, 230);
-    glow.addColorStop(0, 'rgba(250, 204, 21, 0.32)');
-    glow.addColorStop(1, 'rgba(7, 25, 82, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 512, 512);
+    // 2. Hào quang vàng 24K phản chiếu lên nền xanh
+    const aura = ctx.createRadialGradient(512, 512, 40, 512, 512, 420);
+    aura.addColorStop(0, 'rgba(255, 215, 0, 0.34)');
+    aura.addColorStop(0.55, 'rgba(217, 119, 6, 0.12)');
+    aura.addColorStop(1, 'rgba(2, 7, 20, 0)');
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, 1024, 1024);
 
-    // Hàm vẽ ký tự tiền $ góc cạnh quyền lực (2 thanh dọc)
-    function drawDollar(ox, oy) {
-      ctx.beginPath();
-      ctx.roundRect(218 + ox, 76 + oy, 24, 360, 5);
-      ctx.roundRect(270 + ox, 76 + oy, 24, 360, 5);
-      ctx.moveTo(352 + ox, 182 + oy);
-      ctx.lineTo(352 + ox, 138 + oy);
-      ctx.lineTo(310 + ox, 104 + oy);
-      ctx.lineTo(202 + ox, 104 + oy);
-      ctx.lineTo(160 + ox, 138 + oy);
-      ctx.lineTo(160 + ox, 222 + oy);
-      ctx.lineTo(202 + ox, 256 + oy);
-      ctx.lineTo(302 + ox, 276 + oy);
-      ctx.lineTo(302 + ox, 338 + oy);
-      ctx.lineTo(208 + ox, 338 + oy);
-      ctx.lineTo(208 + ox, 304 + oy);
-      ctx.lineTo(160 + ox, 304 + oy);
-      ctx.lineTo(160 + ox, 366 + oy);
-      ctx.lineTo(202 + ox, 402 + oy);
-      ctx.lineTo(310 + ox, 402 + oy);
-      ctx.lineTo(352 + ox, 366 + oy);
-      ctx.lineTo(352 + ox, 268 + oy);
-      ctx.lineTo(310 + ox, 232 + oy);
-      ctx.lineTo(208 + ox, 212 + oy);
-      ctx.lineTo(208 + ox, 154 + oy);
-      ctx.lineTo(302 + ox, 154 + oy);
-      ctx.lineTo(302 + ox, 182 + oy);
-      ctx.closePath();
+    // 3. Thiết lập font chữ $ siêu dày, sang trọng & quyền lực
+    ctx.font = '900 680px "Georgia", "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // 4. Đổ bóng sâu xuống nền
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.88)';
+    ctx.shadowBlur = 45;
+    ctx.shadowOffsetX = 18;
+    ctx.shadowOffsetY = 28;
+    ctx.fillStyle = '#3b1d02';
+    ctx.fillText('$', 512, 535);
+    ctx.restore();
+
+    // 5. Dựng khối dày 3D vàng đồng nguyên khối (22 lớp đùn khối)
+    for (let i = 22; i >= 1; i--) {
+      const shade = ctx.createLinearGradient(250, 180, 780, 850);
+      shade.addColorStop(0, '#78350f');
+      shade.addColorStop(0.5, '#92400e');
+      shade.addColorStop(1, '#451a03');
+      ctx.fillStyle = shade;
+      ctx.fillText('$', 512 + i * 0.9, 535 + i * 1.1);
     }
 
-    // Đổ bóng sâu & khối nổi 3D
-    ctx.fillStyle = 'rgba(2, 4, 10, 0.78)';
-    drawDollar(14, 18); ctx.fill();
-    ctx.fillStyle = '#713f12';
-    drawDollar(7, 9); ctx.fill();
+    // 6. Viền vát cạnh kim loại sáng bóng
+    const bevel = ctx.createLinearGradient(280, 160, 740, 860);
+    bevel.addColorStop(0, '#ffffff');
+    bevel.addColorStop(0.3, '#fef08a');
+    bevel.addColorStop(0.7, '#b45309');
+    bevel.addColorStop(1, '#fde047');
+    ctx.lineWidth = 18;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = bevel;
+    ctx.strokeText('$', 512, 535);
 
-    // Mặt chữ vàng 24K Gold ánh kim
-    const gold = ctx.createLinearGradient(150, 80, 360, 420);
-    gold.addColorStop(0, '#fffbeb');
-    gold.addColorStop(0.25, '#fde047');
-    gold.addColorStop(0.55, '#eab308');
-    gold.addColorStop(0.85, '#ca8a04');
-    gold.addColorStop(1, '#854d0e');
-    ctx.fillStyle = gold;
-    drawDollar(0, 0); ctx.fill();
+    // 7. Bề mặt vàng ròng 24K Gold ánh kim đa sắc
+    const gold24k = ctx.createLinearGradient(300, 170, 720, 860);
+    gold24k.addColorStop(0.00, '#fffbeb');
+    gold24k.addColorStop(0.18, '#fde047');
+    gold24k.addColorStop(0.38, '#f59e0b');
+    gold24k.addColorStop(0.52, '#fef9c3'); // Vệt phản chiếu ánh sáng ngang thỏi vàng
+    gold24k.addColorStop(0.72, '#d97706');
+    gold24k.addColorStop(0.90, '#b45309');
+    gold24k.addColorStop(1.00, '#fde047');
+    ctx.fillStyle = gold24k;
+    ctx.fillText('$', 512, 535);
 
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#fef9c3';
-    ctx.stroke();
+    // 8. Ánh kim lấp lánh (Sparkle) trên góc chữ vàng
+    function drawSparkle(x, y, size) {
+      ctx.save();
+      ctx.translate(x, y);
+      const sp = ctx.createRadialGradient(0, 0, 0, 0, 0, size);
+      sp.addColorStop(0, 'rgba(255,255,255,1)');
+      sp.addColorStop(0.35, 'rgba(254,240,138,0.8)');
+      sp.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sp;
+      ctx.beginPath(); ctx.arc(0, 0, size, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(0, -size); ctx.quadraticCurveTo(0, 0, size, 0);
+      ctx.quadraticCurveTo(0, 0, 0, size); ctx.quadraticCurveTo(0, 0, -size, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -size);
+      ctx.fill();
+      ctx.restore();
+    }
+    drawSparkle(615, 295, 42);
+    drawSparkle(405, 695, 28);
 
     document.getElementById('logo').src = c.toDataURL('image/png');
   </script>
