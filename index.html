@@ -7,6 +7,81 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="DASHU Finance" />
 <title>Sổ Tài Chính Cá Nhân - DASHU TATTOO</title>
+  <script>
+(function() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 180;
+  const ctx = c.getContext('2d');
+
+  // Nền xanh ngầu (xanh navy đậm pha xanh lục bảo)
+  const bg = ctx.createLinearGradient(0, 0, 180, 180);
+  bg.addColorStop(0, '#0f2027');
+  bg.addColorStop(0.5, '#134e4a');
+  bg.addColorStop(1, '#091921');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 180, 180);
+
+  // Vòng hào quang vàng nhẹ phía sau đồng tiền
+  const glow = ctx.createRadialGradient(90, 90, 20, 90, 90, 75);
+  glow.addColorStop(0, 'rgba(255, 215, 0, 0.35)');
+  glow.addColorStop(1, 'rgba(255, 215, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 180, 180);
+
+  // Đồng xu vàng kim loại
+  const coinGrad = ctx.createLinearGradient(35, 35, 145, 145);
+  coinGrad.addColorStop(0, '#ffe57f');
+  coinGrad.addColorStop(0.5, '#ffb300');
+  coinGrad.addColorStop(1, '#e65100');
+  ctx.fillStyle = coinGrad;
+  ctx.beginPath();
+  ctx.arc(90, 90, 58, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Viền đồng xu sắc nét
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#fff59d';
+  ctx.stroke();
+
+  // Ký hiệu $ ở dưới làm nền
+  ctx.fillStyle = 'rgba(130, 55, 0, 0.25)';
+  ctx.font = 'bold 72px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('$', 90, 94);
+
+  // Kính râm đen ngầu
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.roundRect(52, 72, 33, 18, 5);
+  ctx.roundRect(95, 72, 33, 18, 5);
+  ctx.fill();
+  // Cầu kính & ánh phản chiếu trên kính
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(85, 78); ctx.lineTo(95, 78); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(58, 76); ctx.lineTo(66, 84); ctx.moveTo(101, 76); ctx.lineTo(109, 84); ctx.stroke();
+
+  // Nụ cười tự tin (nhếch mép ngầu)
+  ctx.strokeStyle = '#4a1c00';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(90, 96, 18, 0.15 * Math.PI, 0.78 * Math.PI);
+  ctx.stroke();
+
+  const url = c.toDataURL('image/png');
+  ['apple-touch-icon', 'icon'].forEach(rel => {
+    const link = document.createElement('link');
+    link.rel = rel;
+    link.href = url;
+    document.head.appendChild(link);
+  });
+})();
+</script>
+
 <style>
   /* MẶC ĐỊNH: GIAO DIỆN TỐI (XANH ĐẬM) */
   :root {
