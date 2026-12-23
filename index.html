@@ -1505,6 +1505,45 @@ const parseNum=t=>{const s=String(t||'').trim().replace(/[^\d.,-]/g,'');if(!s)re
   setTimeout(cleanWeekQuotes,300);
   setTimeout(cleanTableCommas,400);
 })();
+  (function(){
+  const LIMIT=6;
+  let expanded=false,collapsed=false;
+  function setupTxCompact(){
+    const tbody=document.getElementById('txBody');
+    if(!tbody)return;
+    const card=tbody.closest('.card');
+    if(!card)return;
+    const head=card.querySelector('.card-title,h2,h3')||card.firstElementChild;
+    if(head&&!document.getElementById('btnTxCollapse')){
+      const wrap=document.createElement('span');
+      wrap.style.cssText='float:right;display:inline-flex;gap:6px;';
+      wrap.innerHTML='<button type="button" id="btnTxMore" style="padding:2px 8px;font-size:11px;border-radius:6px;cursor:pointer;">Xem tất cả</button><button type="button" id="btnTxCollapse" style="padding:2px 8px;font-size:11px;border-radius:6px;cursor:pointer;">Thu gọn</button>';
+      head.appendChild(wrap);
+      wrap.querySelector('#btnTxMore').onclick=()=>{expanded=!expanded;collapsed=false;applyTxCompact();};
+      wrap.querySelector('#btnTxCollapse').onclick=()=>{collapsed=!collapsed;applyTxCompact();};
+    }
+    function applyTxCompact(){
+      const rows=Array.from(tbody.querySelectorAll('tr'));
+      const tableWrap=tbody.closest('.table-wrap,table')||tbody.parentElement;
+      if(tableWrap)tableWrap.style.display=collapsed?'none':'';
+      rows.forEach((tr,i)=>{tr.style.display=(!expanded&&i>=LIMIT)?'none':'';});
+      const bMore=document.getElementById('btnTxMore');
+      const bCol=document.getElementById('btnTxCollapse');
+      if(bMore)bMore.textContent=expanded?'Bớt dòng':`Xem tất cả (${rows.length})`;
+      if(bCol)bCol.textContent=collapsed?'Mở Mục 6':'Thu gọn';
+    }
+    applyTxCompact();
+    if(!tbody.__txObs){
+      tbody.__txObs=new MutationObserver(()=>setTimeout(applyTxCompact,30));
+      tbody.__txObs.observe(tbody,{childList:true});
+    }
+  }
+  setTimeout(setupTxCompact,250);
+  const oldRender=window.renderAll;
+  if(typeof oldRender==='function'){
+    window.renderAll=function(){const r=oldRender.apply(this,arguments);setTimeout(setupTxCompact,60);return r;};
+  }
+})();
 </script>
 </body>
 </html>
