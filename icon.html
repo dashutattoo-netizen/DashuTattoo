@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;color:#fff;font-family:sans-serif;">
+  <p>Chạm giữ vào ảnh bên dưới → chọn <b>Lưu vào Ảnh</b></p>
+  <img id="logo" style="width:240px;height:240px;border-radius:48px;box-shadow:0 12px 30px rgba(0,0,0,0.6);" />
+  <script>
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const ctx = c.getContext('2d');
+
+    // Nền xanh dương đậm Cobalt sang trọng
+    const bg = ctx.createLinearGradient(0, 0, 512, 512);
+    bg.addColorStop(0, '#003893');
+    bg.addColorStop(0.5, '#071952');
+    bg.addColorStop(1, '#020617');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Ánh hào quang vàng 24K nhẹ phía sau
+    const glow = ctx.createRadialGradient(256, 256, 40, 256, 256, 230);
+    glow.addColorStop(0, 'rgba(250, 204, 21, 0.32)');
+    glow.addColorStop(1, 'rgba(7, 25, 82, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Hàm vẽ ký tự tiền $ góc cạnh quyền lực (2 thanh dọc)
+    function drawDollar(ox, oy) {
+      ctx.beginPath();
+      ctx.roundRect(218 + ox, 76 + oy, 24, 360, 5);
+      ctx.roundRect(270 + ox, 76 + oy, 24, 360, 5);
+      ctx.moveTo(352 + ox, 182 + oy);
+      ctx.lineTo(352 + ox, 138 + oy);
+      ctx.lineTo(310 + ox, 104 + oy);
+      ctx.lineTo(202 + ox, 104 + oy);
+      ctx.lineTo(160 + ox, 138 + oy);
+      ctx.lineTo(160 + ox, 222 + oy);
+      ctx.lineTo(202 + ox, 256 + oy);
+      ctx.lineTo(302 + ox, 276 + oy);
+      ctx.lineTo(302 + ox, 338 + oy);
+      ctx.lineTo(208 + ox, 338 + oy);
+      ctx.lineTo(208 + ox, 304 + oy);
+      ctx.lineTo(160 + ox, 304 + oy);
+      ctx.lineTo(160 + ox, 366 + oy);
+      ctx.lineTo(202 + ox, 402 + oy);
+      ctx.lineTo(310 + ox, 402 + oy);
+      ctx.lineTo(352 + ox, 366 + oy);
+      ctx.lineTo(352 + ox, 268 + oy);
+      ctx.lineTo(310 + ox, 232 + oy);
+      ctx.lineTo(208 + ox, 212 + oy);
+      ctx.lineTo(208 + ox, 154 + oy);
+      ctx.lineTo(302 + ox, 154 + oy);
+      ctx.lineTo(302 + ox, 182 + oy);
+      ctx.closePath();
+    }
+
+    // Đổ bóng sâu & khối nổi 3D
+    ctx.fillStyle = 'rgba(2, 4, 10, 0.78)';
+    drawDollar(14, 18); ctx.fill();
+    ctx.fillStyle = '#713f12';
+    drawDollar(7, 9); ctx.fill();
+
+    // Mặt chữ vàng 24K Gold ánh kim
+    const gold = ctx.createLinearGradient(150, 80, 360, 420);
+    gold.addColorStop(0, '#fffbeb');
+    gold.addColorStop(0.25, '#fde047');
+    gold.addColorStop(0.55, '#eab308');
+    gold.addColorStop(0.85, '#ca8a04');
+    gold.addColorStop(1, '#854d0e');
+    ctx.fillStyle = gold;
+    drawDollar(0, 0); ctx.fill();
+
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#fef9c3';
+    ctx.stroke();
+
+    document.getElementById('logo').src = c.toDataURL('image/png');
+  </script>
+</body>
+</html>
