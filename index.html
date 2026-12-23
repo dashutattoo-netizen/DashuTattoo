@@ -1544,6 +1544,51 @@ const parseNum=t=>{const s=String(t||'').trim().replace(/[^\d.,-]/g,'');if(!s)re
     window.renderAll=function(){const r=oldRender.apply(this,arguments);setTimeout(setupTxCompact,60);return r;};
   }
 })();
+  (function(){
+  const st=document.createElement('style');
+  st.textContent=`
+    .dashu-clr-wrap{position:relative;display:inline-flex;align-items:center;width:100%;}
+    .dashu-clr-wrap>input{padding-right:30px!important;width:100%;}
+    .dashu-clr-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:none;border-radius:999px;background:rgba(229,193,88,0.22);color:var(--gold);font-size:12px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;}
+    .dashu-clr-wrap.has-val>input:focus+.dashu-clr-btn,.dashu-clr-wrap.has-val:hover>.dashu-clr-btn{display:inline-flex;}
+  `;
+  document.head.appendChild(st);
+
+  function bindInputs(root=document){
+    root.querySelectorAll('input').forEach(inp=>{
+      if(inp.dataset.clrBound)return;
+      const t=(inp.type||'text').toLowerCase();
+      if(['hidden','file','date','month','checkbox','radio'].includes(t))return;
+      inp.dataset.clrBound='1';
+      const wrap=document.createElement('span');
+      wrap.className='dashu-clr-wrap';
+      inp.parentNode.insertBefore(wrap,inp);
+      wrap.appendChild(inp);
+
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='dashu-clr-btn';
+      btn.setAttribute('aria-label','Xóa nhanh');
+      btn.textContent='×';
+      const sync=()=>{wrap.classList.toggle('has-val',String(inp.value||'').length>0);};
+      btn.addEventListener('mousedown',e=>e.preventDefault());
+      btn.addEventListener('click',()=>{
+        inp.value='';
+        sync();
+        inp.dispatchEvent(new Event('input',{bubbles:true}));
+        inp.dispatchEvent(new Event('change',{bubbles:true}));
+        inp.focus();
+      });
+      inp.addEventListener('input',sync);
+      inp.addEventListener('change',sync);
+      wrap.appendChild(btn);
+      sync();
+    });
+  }
+
+  bindInputs();
+  document.addEventListener('click',()=>setTimeout(()=>bindInputs(),40));
+})();
 </script>
 </body>
 </html>
