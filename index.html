@@ -1544,50 +1544,58 @@ const parseNum=t=>{const s=String(t||'').trim().replace(/[^\d.,-]/g,'');if(!s)re
     window.renderAll=function(){const r=oldRender.apply(this,arguments);setTimeout(setupTxCompact,60);return r;};
   }
 })();
-  (function(){
+(function(){
   const st=document.createElement('style');
   st.textContent=`
-    .dashu-clr-wrap{position:relative;display:inline-flex;align-items:center;width:100%;}
-    .dashu-clr-wrap>input{padding-right:30px!important;width:100%;}
-    .dashu-clr-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:20px;height:20px;padding:0;border:none;border-radius:999px;background:rgba(229,193,88,0.22);color:var(--gold);font-size:12px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;}
+    .dashu-clr-wrap{position:relative;display:inline-flex;align-items:center;width:100%;vertical-align:middle;}
+    .dashu-clr-wrap.is-conv{width:128px;flex:0 0 128px;}
+    .dashu-clr-wrap>input{padding-right:32px!important;width:100%!important;}
+    .dashu-clr-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:22px;height:22px;padding:0;border:none;border-radius:999px;background:rgba(229,193,88,0.28);color:var(--gold);font-size:14px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:2;}
     .dashu-clr-wrap.has-val>.dashu-clr-btn{display:inline-flex;}
   `;
   document.head.appendChild(st);
 
   function bindInputs(root=document){
     root.querySelectorAll('input').forEach(inp=>{
-      if(inp.dataset.clrBound)return;
       const t=(inp.type||'text').toLowerCase();
       if(['hidden','file','date','month','checkbox','radio'].includes(t))return;
-      inp.dataset.clrBound='1';
-      const wrap=document.createElement('span');
-      wrap.className='dashu-clr-wrap';
-      inp.parentNode.insertBefore(wrap,inp);
-      wrap.appendChild(inp);
-
-      const btn=document.createElement('button');
-      btn.type='button';
-      btn.className='dashu-clr-btn';
-      btn.setAttribute('aria-label','Xóa nhanh');
-      btn.textContent='×';
-      const sync=()=>{wrap.classList.toggle('has-val',String(inp.value||'').length>0);};
-      btn.addEventListener('mousedown',e=>e.preventDefault());
-      btn.addEventListener('click',()=>{
-        inp.value='';
-        sync();
-        inp.dispatchEvent(new Event('input',{bubbles:true}));
-        inp.dispatchEvent(new Event('change',{bubbles:true}));
-        inp.focus();
-      });
-      inp.addEventListener('input',sync);
-      inp.addEventListener('change',sync);
-      wrap.appendChild(btn);
+      let wrap=inp.closest('.dashu-clr-wrap');
+      if(!wrap){
+        wrap=document.createElement('span');
+        wrap.className='dashu-clr-wrap'+(inp.id==='convAmount'?' is-conv':'');
+        inp.parentNode.insertBefore(wrap,inp);
+        wrap.appendChild(inp);
+      }
+      let btn=wrap.querySelector('.dashu-clr-btn');
+      if(!btn){
+        btn=document.createElement('button');
+        btn.type='button';
+        btn.className='dashu-clr-btn';
+        btn.setAttribute('aria-label','Xóa nhanh');
+        btn.textContent='×';
+        btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
+        btn.addEventListener('click',e=>{
+          e.preventDefault();e.stopPropagation();
+          inp.value='';
+          wrap.classList.remove('has-val');
+          inp.dispatchEvent(new Event('input',{bubbles:true}));
+          inp.dispatchEvent(new Event('change',{bubbles:true}));
+          inp.focus();
+        });
+        wrap.appendChild(btn);
+      }
+      const sync=()=>{wrap.classList.toggle('has-val',String(inp.value||'').trim().length>0);};
+      if(!inp.dataset.clrBound){
+        inp.dataset.clrBound='1';
+        inp.addEventListener('input',sync);
+        inp.addEventListener('change',sync);
+      }
       sync();
     });
   }
 
   bindInputs();
-  document.addEventListener('click',()=>setTimeout(()=>bindInputs(),40));
+  new MutationObserver(()=>bindInputs()).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
