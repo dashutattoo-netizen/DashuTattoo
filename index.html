@@ -1303,10 +1303,20 @@ document.getElementById('saveTxBtn').addEventListener('click', () => {
   }
   closeModal('modalTx');
 });
-  window._delTx = (id) => {
-    state.transactions = state.transactions.filter(x => x.id !== id);
-    saveState(); renderAll();
-  };
+ window._delTx = (id) => {
+  const tx = state.transactions.find(x => x.id === id);
+  if (tx) {
+    const acc = state.accounts.find(a => a.name === tx.accName && a.currency === tx.currency)
+      || state.accounts.find(a => a.name === tx.accName);
+    if (acc) {
+      const amt = Number(tx.amount || 0);
+      acc.balance = Number(acc.balance || 0) + (tx.type === 'income' ? -amt : amt);
+    }
+  }
+  state.transactions = state.transactions.filter(x => x.id !== id);
+  saveState();
+  renderAll();
+};
 
   // BACKUP & RESTORE
   document.getElementById('btnBackupModal').addEventListener('click', () => {
